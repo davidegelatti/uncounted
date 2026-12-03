@@ -99,6 +99,8 @@ Lo stimatore sopporta da solo le righe di commento che GA4 mette in testa al fil
 
 Il tasso lo trovi nei report della piattaforma che gestisce il banner dei cookie (CMP). Per lo stimatore contano tre cose: il valore, **come è calcolato** (per visitatore o per banner mostrato) e **se comprende chi ignora il banner** senza scegliere.
 
+**Se la tua CMP registra le scelte per categoria**, usa il tasso di accettazione della categoria collegata ad `analytics_storage` (di solito «Statistiche», «Analisi» o «Prestazioni»), non quello di chi clicca «Accetta tutto»: per GA4 conta solo quel consenso.
+
 Le piattaforme chiamano e calcolano il tasso in modi diversi. Quello che segue riassume le loro guide ufficiali; i nomi dei menu possono cambiare tra una versione e l’altra.
 
 - **Usercentrics** (Interaction Analytics). L’«Accept Rate» è calcolato **solo su chi ha interagito** con il banner (accettazioni divise per accettazioni, rifiuti e salvataggi): chi ignora il banner non è compreso. L’«Interaction Rate» dice quanti hanno interagito rispetto alle volte in cui il banner è stato mostrato. Per lo stimatore: tasso = Accept Rate; «Il tasso tiene conto di chi non fa nessuna scelta?» → **No**; come quota di chi ignora puoi usare 100 meno l’Interaction Rate.
@@ -327,6 +329,8 @@ Il pulsante «?» accanto a una domanda o a un’ipotesi apre una spiegazione br
 **Perché le conversioni crescono meno delle sessioni?** Perché chi non accetta i cookie, in media, converte meno di chi accetta. È l’ipotesi «Quanto converte», che puoi cambiare.
 
 **Che differenza c’è con la modellazione di Google?** Google stima il traffico senza consenso dai segnali senza cookie del Consent Mode Advanced, se la proprietà rispetta le soglie. Lo stimatore lo stima dal tasso di accettazione e da ipotesi dichiarate. Non vanno usati insieme sugli stessi dati.
+
+**Ho l’export BigQuery: posso usarlo per verificare la stima?** Sì, se usi il Consent Mode Advanced. Nell’export BigQuery trovi anche gli eventi inviati senza cookie da chi non dà il consenso (`privacy_info.analytics_storage = 'No'`), mentre non ci sono i dati modellati da Google. Per gli ordini è un dato misurato, migliore di una stima: usalo come confronto con il risultato dello stimatore. Utenti e sessioni di chi non accetta, invece, non hanno identificativi: lì si possono solo approssimare, non ricostruire con esattezza.
 
 **Il sito è negli Stati Uniti o in un paese senza consenso preventivo?** Lo stimatore presuppone che il tracciamento parta solo dopo un consenso esplicito, come prevede la normativa europea. Dove il tracciamento è attivo finché l’utente non si oppone, la parte mancante è di solito molto più piccola e va stimata con il tasso di chi si oppone, non con quello di chi accetta.
 

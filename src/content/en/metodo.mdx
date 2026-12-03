@@ -197,6 +197,8 @@ Advanced isn’t enough: it also takes at least 1,000 events per day without con
 
 When modeling is active, the estimator stops. A comparison is still possible: exporting again with the “Device-based” reporting identity gives the observed data only, and you can see whether what Google added falls within the estimator’s range.
 
+**Key events.** GA4 also has a separate model for key events: with Consent Mode it estimates them for visitors who don’t consent too, in the main reports and in explorations where you can select event-scoped dimensions, but only when model quality is high. It isn’t documented whether the exploration the export comes from, which uses a session-scoped dimension, includes them. If it does, lost key events would be partly counted twice; sessions and users don’t change, and for transactions and revenue real orders bring the total back to your order system’s figure. If you have the BigQuery export you can check: if, over the same period, the exploration shows noticeably more transactions than `purchase` events with `privacy_info.analytics_storage = 'Yes'`, it includes estimated data.
+
 </section>
 
 <section id="real-orders">
@@ -259,6 +261,7 @@ The values start from the few public measurements available (6% to 15% of visito
 - **It covers consent only.** Ad blockers and technical errors aren’t included.
 - **It assumes opt-in consent**, where tracking starts only after the visitor accepts (as in the EU and UK). Under opt-out rules, common in the United States, the default assumptions haven’t been tested.
 - **Don’t use it if GA4 is already modeling.**
+- **Key events may already include an estimate from Google**: it isn’t documented whether the exploration includes it (see [Consent Mode and Google’s modeling](#consent-mode)).
 - **The channel breakdown is the least solid part**, and small channels have wide ranges.
 - **Declaring correctly how the rate is measured matters**: getting it wrong shifts sessions by 12% to 19%.
 - **User-days aren’t distinct people.**
@@ -273,15 +276,18 @@ The values start from the few public measurements available (6% to 15% of visito
 
 ## Sources
 
-1. Google Analytics Help, *Behavioral modeling for consent mode*: modeling thresholds and the features that include it.
+1. Google Analytics Help, *Behavioral modeling for consent mode*: modeling thresholds and the features that include it; it isn’t supported in data exports, BigQuery included.
 2. Google Analytics Help, *Reporting identity*: the “Blended”, “Observed” and “Device-based” options; changing them has no permanent effect on the data.
 3. Google Ads Help, *About consent mode modeling*: “2–5x”.
 4. Aridor, Che, Salz, *The effect of privacy regulation on the data industry*, RAND Journal of Economics, 2023.
 5. Lin, Strulov-Shlain, *Choice architecture, privacy valuations, and selection bias in consumer data*, 2023.
 6. Measurements of Google Analytics blocking: M. Saric (June 2020, three sites: 13% overall, 6% to 26% depending on the type of site, 21% on desktop and 8% on mobile); Plausible Analytics (August 2021, one article trending on Hacker News: 58%, 68% on desktop and 50% on mobile); Practical Ecommerce (2017, about 210,000 visitors: from 13% on B2C sites to 42% on travel sites). They are measurements on a few sites, made by vendors of competing tools: treat them as an order of magnitude. No more recent independent measurements were found; for context, GWI estimates that in 2025 about 30% of internet users use an ad blocker at least some of the time, which doesn’t mean blocking GA.
 7. Brave, *Blocking cookie notices*: the browser hides cookie banners by default.
+8. Google Analytics Help, *[GA4] About modeled key events*: key events modeled for visitors who don’t consent too, the reports that show them, included only when model quality is high.
+9. Google Analytics Help, *BigQuery Export*: with Consent Mode, cookieless pings are included in the export.
+10. Google Analytics Help, *BigQuery Export schema*: the `privacy_info.analytics_storage` field (Yes, No, Unset).
 
-Sources consulted on 15 Nov 2026.
+Sources consulted on 15 Nov 2026; sources 8–10 on 3 Dec 2026.
 
 </section>
 

@@ -233,7 +233,7 @@
   },
   "tasso": {
     "titolo": "Your consent rate",
-    "intro": "You’ll find it in the reports of your banner platform (CMP): Cookiebot, iubenda, OneTrust, Usercentrics and similar.",
+    "intro": "You’ll find it in the reports of your banner platform (CMP): Cookiebot, iubenda, OneTrust, Usercentrics and similar. If your CMP records choices by category, use the rate of the statistics category (analytics_storage), not “Accept all”.",
     "scheda": "Consent rate",
     "doveTrovarlo": "Where to find it",
     "valore": "Consent rate (%)",

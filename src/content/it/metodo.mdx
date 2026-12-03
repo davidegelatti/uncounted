@@ -197,6 +197,8 @@ Advanced non basta: servono almeno 1.000 eventi al giorno senza consenso per 7 g
 
 Quando la modellazione è attiva lo stimatore si ferma. Resta possibile un confronto: riesportando con identità report «Basato sul dispositivo» si ottengono i soli dati osservati, e si può vedere se ciò che Google ha aggiunto cade dentro l’intervallo dello stimatore.
 
+**Eventi chiave.** GA4 ha anche una modellazione separata degli eventi chiave: con il Consent Mode li stima pure per chi non dà il consenso, nei report principali e nelle esplorazioni con dimensioni a livello di evento, ma solo quando la qualità del modello è alta. Non è documentato se l’esplorazione da cui viene l’export, che usa una dimensione di sessione, li includa. Se li include, gli eventi chiave persi sarebbero in parte contati due volte; sessioni e utenti non cambiano, e per transazioni ed entrate gli ordini reali riportano il totale al dato del gestionale. Chi ha l’export BigQuery può verificarlo: se nello stesso periodo l’esplorazione mostra sensibilmente più transazioni degli eventi `purchase` con `privacy_info.analytics_storage = 'Yes'`, include dati stimati.
+
 </section>
 
 <section id="real-orders">
@@ -259,6 +261,7 @@ I valori partono dalle poche misure pubbliche disponibili (tra il 6% e il 15% de
 - **Riguarda solo il consenso.** Ad blocker ed errori tecnici non sono compresi.
 - **Presuppone il consenso preventivo (opt-in)**: il tracciamento parte solo dopo l’accettazione, come nell’Unione europea e nel Regno Unito. Con regole di opposizione successiva (opt-out), diffuse negli Stati Uniti, le ipotesi predefinite non sono state provate.
 - **Se GA4 sta già modellando, non va usata.**
+- **Gli eventi chiave potrebbero contenere già una stima di Google**: non è documentato se l’esplorazione la includa (vedi [Consent Mode e modellazione](#consent-mode)).
 - **Il dettaglio per canale è la parte meno solida**, e i canali piccoli hanno intervalli larghi.
 - **Dichiarare bene come è misurato il tasso conta**: sbagliare sposta le sessioni dal 12% al 19%.
 - **Gli utenti-giorno non sono persone distinte.**
@@ -273,15 +276,18 @@ I valori partono dalle poche misure pubbliche disponibili (tra il 6% e il 15% de
 
 ## Fonti
 
-1. Google Analytics Help, *Behavioral modeling for consent mode*: soglie della modellazione e funzioni che la includono.
+1. Google Analytics Help, *Behavioral modeling for consent mode*: soglie della modellazione e funzioni che la includono; non è supportata nell’export dei dati, BigQuery compreso.
 2. Google Analytics Help, *Identità report*: opzioni «Combinato», «In osservazione», «Basato sul dispositivo»; cambiarle non ha effetti permanenti sui dati.
 3. Google Ads Help, *About consent mode modeling*: «2–5 volte».
 4. Aridor, Che, Salz, *The effect of privacy regulation on the data industry*, RAND Journal of Economics, 2023.
 5. Lin, Strulov-Shlain, *Choice architecture, privacy valuations, and selection bias in consumer data*, 2023.
 6. Misure sul blocco di Google Analytics: M. Saric (giugno 2020, tre siti: 13% complessivo, dal 6% al 26% secondo il tipo di sito, 21% da desktop e 8% da mobile); Plausible Analytics (agosto 2021, un articolo in tendenza su Hacker News: 58%, 68% da desktop e 50% da mobile); Practical Ecommerce (2017, circa 210.000 visitatori: dal 13% dei siti B2C al 42% dei siti di viaggio). Sono misure su pochi siti, fatte da fornitori di strumenti concorrenti: valgono come ordine di grandezza. Non risultano misure indipendenti più recenti; come contesto, GWI stima che nel 2025 circa il 30% degli utenti internet usi un ad blocker almeno qualche volta, che non significa bloccare GA.
 7. Brave, *Blocking cookie notices*: il browser nasconde di default i banner dei cookie.
+8. Google Analytics Help, *[GA4] About modeled key events*: eventi chiave modellati anche per chi non dà il consenso, report in cui compaiono, inclusi solo con un modello di qualità alta.
+9. Google Analytics Help, *BigQuery Export*: con il Consent Mode, i ping senza cookie sono presenti nell’export.
+10. Google Analytics Help, *BigQuery Export schema*: il campo `privacy_info.analytics_storage` (Yes, No, Unset).
 
-Fonti consultate il 15 novembre 2026.
+Fonti consultate il 15 novembre 2026; le fonti 8–10 il 3 dicembre 2026.
 
 </section>
 

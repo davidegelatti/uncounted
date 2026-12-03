@@ -233,7 +233,7 @@
   },
   "tasso": {
     "titolo": "Il tuo tasso di accettazione",
-    "intro": "Lo trovi nei report della piattaforma del banner (CMP): Cookiebot, iubenda, OneTrust, Usercentrics e simili.",
+    "intro": "Lo trovi nei report della piattaforma del banner (CMP): Cookiebot, iubenda, OneTrust, Usercentrics e simili. Se la CMP registra le scelte per categoria, usa il tasso della categoria statistiche (analytics_storage), non quello di «Accetta tutto».",
     "scheda": "Tasso di accettazione",
     "doveTrovarlo": "Dove trovarlo",
     "valore": "Tasso di accettazione (%)",

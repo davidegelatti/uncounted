@@ -99,6 +99,8 @@ The estimator handles on its own the comment lines GA4 puts at the top of the fi
 
 You’ll find the rate in the reports of the platform that runs your cookie banner (CMP). The estimator needs three things: the value, **how it’s calculated** (per visitor or per banner shown) and **whether it includes visitors who ignore the banner** without choosing.
 
+**If your CMP records choices by category**, use the consent rate of the category linked to `analytics_storage` (usually “Statistics”, “Analytics” or “Performance”), not the share of visitors who click “Accept all”: for GA4, only that consent counts.
+
 Platforms name and calculate the rate differently. What follows sums up their official documentation; menu names change between versions.
 
 - **Usercentrics** (Interaction Analytics). The “Accept Rate” is calculated **only among visitors who interacted** with the banner (accepts divided by accepts, denies and saves): visitors who ignore the banner aren’t included. The “Interaction Rate” is how many interacted compared with the times the banner was shown. For the estimator: rate = Accept Rate; “Does the rate include visitors who make no choice?” → **No**; as the share who ignore it you can use 100 minus the Interaction Rate.
@@ -329,6 +331,8 @@ The “?” button next to a question or an assumption opens a short explanation
 **Why do conversions grow less than sessions?** Because visitors who don’t accept cookies convert less, on average, than those who do. That’s the “How well they convert” assumption, which you can change.
 
 **How is this different from Google’s modeling?** Google estimates traffic without consent from the cookieless pings of Consent Mode Advanced, if the property meets the thresholds. The estimator estimates it from your consent rate and stated assumptions. Don’t use both on the same data.
+
+**I have the BigQuery export: can I use it to check the estimate?** Yes, if you use Consent Mode Advanced. The BigQuery export also contains the events sent without cookies by visitors who don’t consent (`privacy_info.analytics_storage = 'No'`), while Google’s modeled data isn’t there. For orders it’s measured data, better than an estimate: use it as a comparison with the estimator’s result. Users and sessions of visitors who don’t accept, on the other hand, have no identifiers: there you can only approximate them, not rebuild them exactly.
 
 **My site is in the United States, or in a country without prior consent. Does it apply?** The estimator assumes **opt-in** consent: tracking starts only after the visitor explicitly accepts, as EU and UK rules require for analytics cookies. Under an **opt-out** model, common in the United States, tracking runs until the visitor objects, and visitors who ignore the banner are tracked. The missing share is then usually much smaller, and what matters is the share of visitors who opt out, not those who accept. You can enter the share of visitors still tracked as the consent rate, with “Yes” to the question about visitors who ignore the banner, but the default assumptions were designed and tested for opt-in: treat the result with extra caution. If your site serves both regions with different banners, only the opt-in part fits the estimator.
 

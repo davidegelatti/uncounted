@@ -375,6 +375,35 @@ Un breve percorso a domande, prima di mostrare qualunque risultato:
   solo con certezza: chiede la data di attivazione, se nota, e in ogni caso segnala salti
   bruschi nelle sessioni giornaliere come possibile indizio.
 
+### 4.4 La modellazione degli eventi chiave
+
+Oltre alla modellazione comportamentale dei §4.1–4.3, GA4 ha una **modellazione degli eventi
+chiave**, separata: stima gli eventi chiave che non può osservare direttamente e, con il Consent
+Mode, li stima anche per gli utenti che non danno il consenso
+([Analytics Help](https://support.google.com/analytics/answer/10710245)).
+
+Secondo Google, gli eventi chiave modellati sono inclusi nei report principali (Eventi, Eventi
+chiave, Attribuzione) e nelle esplorazioni in cui si possono selezionare dimensioni a livello di
+evento. Sono inclusi solo quando la qualità del modello è alta: con traffico insufficiente non
+vengono riportati.
+
+**Limite.** Non è documentato se un'esplorazione in formato libero con la dimensione di sessione
+«Gruppo di canali predefinito della sessione», cioè quella da cui viene il nostro CSV, includa gli
+eventi chiave modellati.
+
+Le conseguenze:
+
+- **sessioni e utenti** non sono interessati;
+- **eventi chiave**: la colonna «Eventi chiave» potrebbe contenere già una parte stimata da Google.
+  In quel caso la stima degli eventi chiave persi conterebbe in parte due volte la stessa cosa;
+- **transazioni ed entrate**: l'ancoraggio agli ordini reali (§5) limita il problema, perché riporta
+  il totale al dato del gestionale.
+
+**Come verificarlo, per chi ha l'export BigQuery.** Nello stesso periodo, confrontare il numero di
+eventi `purchase` con `privacy_info.analytics_storage = 'Yes'`
+([schema dell'export](https://support.google.com/analytics/answer/7029846)) con le Transazioni
+dell'esplorazione. Se l'esplorazione ne mostra sensibilmente di più, include dati stimati.
+
 ---
 
 ## 5. Ancoraggio ai dati reali
@@ -545,6 +574,19 @@ Sempre visibili, vicino ai risultati:
 11. **Valori predefiniti**: `r_conv` si appoggia a un'indicazione generica di Google;
     `r_freq`, `r_aov`, la quota di chi ignora il banner e la variazione tra canali sono
     giudizi ragionati senza fonte pubblica solida.
+
+**Altri limiti noti, non mostrati nell'interfaccia.**
+
+- **Eventi chiave modellati da Google.** Non è documentato se l'esplorazione da cui viene il CSV
+  includa gli eventi chiave modellati; se li include, la stima degli eventi chiave persi conta in
+  parte due volte la stessa cosa. Vedi §4.4.
+- **Verifica possibile con BigQuery.** Con il Consent Mode Advanced, l'export BigQuery contiene anche
+  gli eventi inviati senza cookie da chi non dà il consenso (`privacy_info.analytics_storage = 'No'`,
+  [Analytics Help](https://support.google.com/analytics/answer/9358801)) e non contiene i dati
+  modellati, perché la modellazione comportamentale non è supportata nell'export
+  ([Analytics Help](https://support.google.com/analytics/answer/11161109)). Per gli ordini è un dato
+  misurato, utile come confronto con il risultato dello strumento; utenti e sessioni di chi non
+  accetta non hanno identificativi, quindi lì si possono solo approssimare.
 
 ---
 
