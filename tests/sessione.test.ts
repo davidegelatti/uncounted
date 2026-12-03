@@ -35,11 +35,15 @@ describe('tasso per sessione', () => {
     expect(ampiezza).toBeLessThan(0.035);
   });
 
-  it("r_freq non cambia sessioni, eventi chiave e transazioni: cambia solo gli utenti del periodo", () => {
+  it("r_freq non cambia sessioni, eventi chiave e transazioni; cambia gli utenti del periodo e, di poco, gli utenti-giorno", () => {
     const u = 5000;
     const a = stima(esempio.dati, perSessione(0.4, { rFreq: { mediana: 0.6, sigma: 0.3 }, utentiPeriodo: u }));
     const b = stima(esempio.dati, perSessione(0.4, { rFreq: { mediana: 1.4, sigma: 0.3 }, utentiPeriodo: u }));
-    for (const k of ['sessioni', 'utentiGiorno'] as const) expect(a.metriche[k].totale.p50).toBeCloseTo(b.metriche[k].totale.p50, 6);
+    expect(a.metriche.sessioni.totale.p50).toBeCloseTo(b.metriche.sessioni.totale.p50, 6);
+    // utenti-giorno: chi ritorna meno ha più utenti-giorno per sessione (u(λ·r)/u(λ)), di poco
+    const ug = a.metriche.utentiGiorno.perso.p50 / b.metriche.utentiGiorno.perso.p50;
+    expect(ug).toBeGreaterThan(1);
+    expect(ug).toBeLessThan(1.1);
     expect(a.metriche.transazioni.totale.p50 / b.metriche.transazioni.totale.p50).toBeCloseTo(1, 1);
     // odds per visitatore = odds per sessione ÷ r: con r più basso mancano più utenti
     expect(a.utentiPeriodo!.perso.p50).toBeGreaterThan(b.utentiPeriodo!.perso.p50 * 2);
@@ -54,6 +58,15 @@ describe('tasso per sessione', () => {
     const a = stima(esempio.dati, perSessione(0.4));
     const b = stima(esempio.dati, perSessione(0.4, { ignora: { modo: 'escluso', quota: 0.3 } }));
     expect(b.metriche.sessioni.totale).toEqual(a.metriche.sessioni.totale);
+  });
+});
+
+describe('utenti-giorno con la misura per sessione', async () => {
+  const { utentiPerSessione, lambdaDaRapporto } = await import('../src/motore/modello');
+  it('u(λ) = (1 − e^−λ)/λ e la sua inversa', () => {
+    for (const l of [0.001, 0.05, 0.3, 1, 4]) expect(lambdaDaRapporto(utentiPerSessione(l))).toBeCloseTo(l, 6);
+    expect(lambdaDaRapporto(1)).toBe(0);
+    expect(utentiPerSessione(0)).toBe(1);
   });
 });
 

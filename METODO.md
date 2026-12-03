@@ -720,7 +720,7 @@ necessario, per prudenza.
 | Eventi chiave a grappoli (B14) | Nessun danno |
 | Tasso per sessione dichiarato tale, «preciso»; `r_freq` vero 0,6 (B17a1) | Sessioni corrette: copertura 80% / 95%, ampiezza al 95% **0,08** (A1: 0,54). Utenti unici coperti (98% / 100%) |
 | Lo stesso, `r_freq` vero 1,4 (B17a2) | Sessioni corrette (81% / 95%, ampiezza 0,11). Utenti unici sovrastimati del 30%, copertura 2% / 94%: limite già noto del prior di `r_freq` (1,4 è al bordo di 0,44 – 1,44), qui confinato agli utenti unici |
-| Lo stesso, con un intervallo misurato corretto (B17b) | Sessioni corrette (81% / 95%), ampiezza **0,014**; per canale 80% / 94%. Utenti-giorno 28% / 52% (limite del §13.1) |
+| Lo stesso, con un intervallo misurato corretto (B17b) | Sessioni corrette (81% / 95%), ampiezza **0,014**; per canale 80% / 94%; utenti-giorno 76% / 96% (§13.1) |
 | Intervallo misurato spostato di 2 punti, consenso circa 18% (B17c) | Sessioni sottostimate del 10%, copertura 0% / 0% |
 | Tasso per sessione dichiarato «per visitatore», consenso circa 65% (B17d) | Sessioni sottostimate del 7%, copertura 100% / 100% (intervallo largo) |
 | Lo stesso, consenso circa 18% (B17d2) | **Sessioni sottostimate del 16%**, copertura 100% / 100% solo perché l'intervallo è largo (ampiezza 0,87); utenti unici 0% / 0% |
@@ -897,11 +897,21 @@ Verifica: con `q = 0,184` e `r = 0,63` si ottiene `p = 0,124`, e da `p` si torna
   ricentraggio di sempre (§3.2). `r_freq` non entra;
 - **eventi chiave, transazioni, entrate**: si ricavano dalle sessioni perse come prima, con `r_conv` e `r_aov`
   invariati e con il loro rumore (Poisson e Gamma);
-- **utenti-giorno**: come prima seguono le sessioni perse (`sessioni perse × utenti/sessioni` della riga),
-  quindi non dipendono da `r_freq`. Limite: il rapporto utenti/sessioni di chi non accetta può differire da quello
-  osservato quando chi non accetta ritorna meno o più spesso (nella validazione di 1 – 2 punti). Con gli intervalli
-  larghi delle altre misure non si vede; con un intervallo misurato molto stretto la copertura degli utenti-giorno
-  scende (B17b: 28% / 52%). Non è modellato;
+- **utenti-giorno**: seguono le sessioni perse, corrette per il diverso ritmo di chi non accetta. Se un visitatore
+  fa in media `λ` sessioni al giorno (Poisson), gli utenti-giorno per sessione sono `u(λ) = (1 − e^−λ) / λ`: chi
+  ritorna meno ripete meno spesso la visita nello stesso giorno e ha più utenti-giorno per sessione. Per ogni canale
+  `λ_A` si ricava dal rapporto osservato (utenti-giorno ÷ sessioni di chi accetta); chi non accetta ha
+  `λ_N = λ_A × r`. Quindi
+
+  ```
+  utenti-giorno persi = sessioni perse × (utenti/sessioni della riga) × u(λ_A·r) / u(λ_A) × e^(0,009·z)
+  ```
+
+  Il fattore vale 1 con `r = 1` e porta con sé l'incertezza di `r`. Il termine `e^(0,009·z)` è un margine fisso che
+  copre l'eterogeneità dei visitatori (alcuni fanno molte sessioni) che il modello di Poisson non vede; 0,009 è il
+  minimo che riporta vicino a 80% / 95% la copertura degli utenti-giorno negli scenari con l'intervallo misurato
+  (B17b da 28% / 52% a 76% / 96%, B17e da 46% / 73% a 83% / 96%), senza cambiare gli altri risultati. Vale solo
+  per la misura per sessione: con le altre gli intervalli sono abbastanza larghi da coprire questa differenza;
 - **utenti unici del periodo** = `U_periodo × (odds_q / r) × r_utenti`, cioè gli odds per visitatore ricavati
   con l'inversa. È l'unico punto in cui resta «Quante volte ritorna», con il prior per visitatore
   (0,80; 0,45 – 1,45) e `r_utenti` = 1,00 (0,75 – 1,35), come per la misura per visitatore: `p` è ricavato,

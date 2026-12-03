@@ -83,6 +83,12 @@ export const R_UTENTI_PREDEFINITI: Record<Misura, PriorLN> = {
 export const SIGMA_MINIMA = 0.05;
 /** Margine minimo (deviazione standard sul logit, per lato) di un intervallo misurato del tasso: METODO §13. */
 export const SIGMA_LOGIT_MINIMA_INTERVALLO = 0.01;
+/**
+ * Margine (deviazione standard sul logaritmo) del rapporto utenti-giorno/sessioni di chi non accetta, con la misura
+ * per sessione: copre l'eterogeneità dei visitatori che il modello di Poisson per giorno non vede (METODO §13.1).
+ * Dimensionato con la validazione (scenari B17).
+ */
+export const SIGMA_UTENTI_GIORNO_SESSIONE = 0.009;
 export const IGNORA_PREDEFINITO = { mediana: 0.15, sigmaLogit: 0.75 };
 export const ALTRE_PERDITE_PREDEFINITO: PriorLN = { mediana: 0.05, sigma: 0.55 };
 
@@ -240,6 +246,26 @@ function sigmaLogitDaSd(m: number, sd: number): number {
 }
 
 const tassoSicuro = (p: number): number => limita(p, 0.005, 0.995);
+
+/**
+ * Utenti-giorno per sessione di un visitatore che fa in media λ sessioni al giorno (conteggio di Poisson):
+ * u(λ) = (1 − e^−λ) / λ, cioè la quota di giorni con almeno una sessione sul numero di sessioni (METODO §13.1).
+ */
+export function utentiPerSessione(lambda: number): number {
+  return lambda < 1e-6 ? 1 - lambda / 2 : -Math.expm1(-lambda) / lambda;
+}
+/** Inversa di u(λ): il λ che dà il rapporto utenti-giorno/sessioni osservato (0 se il rapporto è 1 o più). */
+export function lambdaDaRapporto(u: number): number {
+  if (!(u < 0.999999)) return 0;
+  let lo = 0;
+  let hi = 60;
+  for (let i = 0; i < 80; i++) {
+    const m = (lo + hi) / 2;
+    if (utentiPerSessione(m) > u) lo = m;
+    else hi = m;
+  }
+  return (lo + hi) / 2;
+}
 
 /** Aggiunge chi ignora il banner: p → p × (1 − q). */
 function conIgnora(odds: number, q: number): number {
@@ -436,6 +462,18 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
   // Misura per sessione (METODO §13): il tasso è già una quota di sessioni, quindi r_freq non entra nelle sessioni
   // (né in ciò che ne deriva) e le sessioni perse non hanno rumore di Poisson; r_freq serve solo agli utenti del periodo.
   const perSessione = cfg.misura === 'sessione';
+  // Con la misura per sessione gli utenti-giorno persi tengono conto che chi non accetta fa r_freq volte le sessioni
+  // di chi accetta: λ (sessioni al giorno per visitatore) si ricava per canale dal rapporto utenti/sessioni osservato.
+  const lambdaCanale = new Float64Array(C);
+  if (perSessione) {
+    const Uc = new Float64Array(C);
+    const Sc = new Float64Array(C);
+    for (let i = 0; i < n; i++) {
+      Uc[cDi[i]] += U[i];
+      Sc[cDi[i]] += S[i];
+    }
+    for (let c = 0; c < C; c++) lambdaCanale[c] = Sc[c] > 0 && Uc[c] > 0 ? lambdaDaRapporto(Uc[c] / Sc[c]) : 0;
+  }
 
   // ---------- Ancoraggio: preparazione ----------
   let ancoraAttiva = false;
@@ -665,6 +703,12 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
       }
     }
     const rConvK = P.rConv * Math.exp(0.75 * cfg.rConv.sigma * P.zK);
+    // fattore sugli utenti-giorno persi per canale: u(λ·r) / u(λ), uguale a 1 con le altre misure o con r = 1
+    const fattoreUtenti = new Float64Array(C).fill(1);
+    if (perSessione) {
+      const margine = Math.exp(SIGMA_UTENTI_GIORNO_SESSIONE * g.normale());
+      for (let c = 0; c < C; c++) fattoreUtenti[c] = (lambdaCanale[c] > 0 ? utentiPerSessione(lambdaCanale[c] * P.rFreq) / utentiPerSessione(lambdaCanale[c]) : 1) * margine;
+    }
     lnOdds[m] = Math.log(P.oddsGlob);
     lnRf[m] = Math.log(P.rFreq);
     lnRc[m] = Math.log(P.rConv);
@@ -688,7 +732,7 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
       }
       const molt = P.odds[sDi[r] * C + c] * (perSessione ? 1 : P.rFreq);
       const L = perSessione ? molt * s : g.poisson(molt * (s < 50 ? g.gamma(s) : s));
-      const Ul = (L * U[r]) / s;
+      const Ul = ((L * U[r]) / s) * fattoreUtenti[c];
       let Kl = 0;
       if (P.lamK[c] > 0) {
         const lam =

@@ -80,7 +80,7 @@ These scenarios test the two options of the “Consent rate” step: the **per-s
 - **Range taken from another period** (shifted by 2 points, at 18% consent): sessions 10% too low and the true value always outside. A narrow range is valuable only if it comes from the same scope as the export.
 - **Per-session rate declared “per visitor”**: sessions 7% too low with high consent (about 65% of sessions) and **16% too low with low consent** (about 18%). The range is so wide that it still contains the true value, but the central estimate is wrong.
 - **Case similar to the real test** (consent about 18%, visitors who don’t accept convert a tenth as often): correct sessions with a width of 0.05; key events and transactions always covered, with the wide range that comes from “how well they convert”.
-- **User-days with a very narrow range.** The estimator derives lost user-days from lost sessions with the observed users-per-session ratio. If visitors who don’t accept come back less or more often, that ratio differs by 1–2 points: with wide ranges it doesn’t matter, with a very narrow measured range the true value falls outside more often (contained 52 times out of 100 instead of 95 in scenario B17b). Sessions, key events and transactions aren’t affected.
+- **User-days with a very narrow range.** Visitors who come back less often repeat a visit on the same day less often, so they have more user-days per session. With a per-session rate the estimator accounts for this through “how often they come back”, plus a small margin: with a narrow measured range the true value falls in the “19 times out of 20” range 96 times out of 100 (B17b) instead of 52, without widening the other results.
 
 </section>
 
