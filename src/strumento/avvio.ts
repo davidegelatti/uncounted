@@ -8,7 +8,7 @@ import { leggiCsv } from '../parser';
 import { codifica, decodifica } from './collegamento';
 import { componiEsito } from './esito';
 import { csvRisultati, scarica } from './esporta';
-import { IPOTESI, utentiEffettivi, completo, configurazione, datiDaStimare, ipotesi, mancantiTasso, nPredefinite, statoIniziale, type ChiaveIpotesi, type Stato } from './stato';
+import { IPOTESI, LIMITI_CURSORE, numero, utentiEffettivi, completo, configurazione, datiDaStimare, ipotesi, mancantiTasso, nPredefinite, statoIniziale, type ChiaveIpotesi, type Stato } from './stato';
 import { azioniIpotesi, calibrate, chipIpotesi, etichettaPredefinite, fraseIpotesi, plausibileIpotesi, rendiAvvio, rendiColonna, testoCursore, type Contesto } from './vistaIngressi';
 import { disegnaGrafici, rendiRisultati } from './vistaRisultati';
 
@@ -352,6 +352,8 @@ function avvia(radice: HTMLElement): void {
     scheda.querySelector('[data-chip]')!.innerHTML = chipIpotesi(c, k);
     scheda.querySelector('[data-azioni]')!.innerHTML = azioniIpotesi(c, k);
     scheda.querySelector('input[type=range]')?.setAttribute('aria-valuetext', testoCursore(c, k, Number(s.valori[k] ?? 0)));
+    const esatto = scheda.querySelector<HTMLInputElement>('[data-esatto]');
+    if (esatto && document.activeElement !== esatto) esatto.value = c.f.rapporto(ipotesi(s, k).mediana);
     aggiornaConteggi();
   }
 
@@ -381,6 +383,21 @@ function avvia(radice: HTMLElement): void {
 
   radice.addEventListener('change', async (ev) => {
     const x = ev.target as HTMLInputElement;
+    if (x.dataset.esatto) {
+      // valore scritto accanto al cursore: due decimali, dentro i limiti del cursore; se non è valido torna quello di prima
+      const k = x.dataset.esatto as ChiaveIpotesi;
+      const v = numero(x.value);
+      const [min, max] = LIMITI_CURSORE[k];
+      if (v !== undefined && v >= min && v <= max) {
+        s.valori[k] = Math.round(v * 100) / 100;
+        s.statoIpotesi[k] = 'mod';
+        const cursore = radice.querySelector<HTMLInputElement>(`[data-c="valori.${k}"]`);
+        if (cursore) cursore.value = String(s.valori[k]);
+        aggiornaSchedaIpotesi(k);
+        pianifica();
+      } else x.value = c.f.rapporto(ipotesi(s, k).mediana);
+      return;
+    }
     if (x.id === 'file' || x.id === 'file2') {
       const f = x.files?.[0];
       x.value = '';

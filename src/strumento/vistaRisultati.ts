@@ -67,7 +67,7 @@ function schede(c: Contesto): string {
     const u = utentiEffettivi(c.s);
     // provenienza del valore e collegamento alla scheda a sinistra (che la mette a fuoco)
     const vai = `<button type="button" class="btn testo non-stampare" data-a="vai-ipotesi" data-v="utenti">${c.t('comune.modifica')}</button>`;
-    const fonte = u.fonte === 'export' ? c.t('utenti.notaExport') : u.fonte === 'utente' ? c.t('utenti.notaUtente') : '';
+    const fonte = `${u.fonte === 'export' ? c.t('utenti.notaExport') : u.fonte === 'utente' ? c.t('utenti.notaUtente') : ''}${c.s.misura === 'sessione' ? ` ${c.t('utenti.notaSessione')}` : ''}`;
     out += r.utentiPeriodo
       ? schedaMetrica(c, 'sessioni', r.utentiPeriodo, c.t('metrica.utentiPeriodo'), ug).replace(/<\/div><\/article>$/, `<p class="nota sopra fonte-utenti">${fonte} ${vai}</p>${nota}</div></article>`)
       : `<article class="scheda metrica"><div class="sm-a"><h3>${c.t('ris.utentiTitolo')}</h3><p><strong>${c.t('ris.utentiNo')}</strong></p><p class="nota">${c.t(u.fonte === 'no' ? 'ris.utentiNoNotaTotali' : 'ris.utentiNoNota')} ${vai}</p></div><div class="sm-b"><dl>${ug}</dl>${nota}</div></article>`;
@@ -98,6 +98,8 @@ export function spiegaQuota(c: Contesto): { quota: number; tasso: number; rFreq:
 }
 
 function rigaPerche(c: Contesto): string {
+  // con il tasso per sessione la quota mostrata è il tasso stesso: niente «perché il X% e non il Y%» (METODO §13)
+  if (c.s.misura === 'sessione') return `<p class="perche">${c.t('ris.percheSessione')}</p>`;
   const sp = spiegaQuota(c);
   if (!sp) return '';
   const link = `<button type="button" class="btn testo piccolo" data-a="vai-ipotesi" data-v="rFreq">${c.t('ris.percheCambia')}</button>`;
@@ -276,7 +278,13 @@ export function solidita(c: Contesto, m: Metrica): string {
     <p class="nota sopra">${c.t('solid.eSeCentrale', { v: fmt(tot.p50) })}</p>
     ${r.ancora?.attivo ? `<p class="nota">${c.t('solid.eSeOrdini')}</p>` : ''}
     <div class="graf" id="g-sens"></div>
-    <p class="nota sopra">${c.t('solid.semplice', { v: `${fmt(r.scalaSemplice[m])} (${nome.toLowerCase()})` })}</p></div>`;
+    ${
+      c.s.misura !== 'sessione'
+        ? `<p class="nota sopra">${c.t('solid.semplice', { v: `${fmt(r.scalaSemplice[m])} (${nome.toLowerCase()})` })}</p>`
+        : m === 'sessioni' || m === 'utentiGiorno'
+          ? ''
+          : `<p class="nota sopra">${c.t('solid.sempliceSessione', { v: `${fmt(r.scalaSemplice[m])} (${nome.toLowerCase()})` })}</p>`
+    }</div>`;
 }
 
 function tappaTour(c: Contesto): string {

@@ -40,6 +40,13 @@ d'errore è circa ±4 punti sull'80% e ±2 sul 95%.
 | B16b | Come B16a, con i tassi per dispositivo | 80% / 96% | 81% / 96% | 80% / 95% | 80% / 95% | 80% / 94% | 87% / 97% | 81% / 96% | 87% / 97% |
 | B16c | Consenso diverso, stesse visite tra dispositivi (controllo) | 79% / 95% | 81% / 96% | 79% / 95% | 81% / 95% | 81% / 95% | 92% / 99% | 80% / 95% | 86% / 97% |
 | B16d | Come B16a, tasso globale dichiarato preciso | 77% / 94% | 80% / 95% | 78% / 95% | 81% / 94% | 80% / 94% | 100% / 100% | 80% / 95% | 86% / 97% |
+| B17a1 | Tasso misurato per sessione e dichiarato tale («preciso»); r_freq vero 0,6 | 80% / 95% | 81% / 94% | 79% / 95% | 78% / 96% | 78% / 96% | 98% / 100% | 80% / 94% | 86% / 97% |
+| B17a2 | Come B17a1, r_freq vero 1,4 | 81% / 95% | 75% / 94% | 80% / 95% | 79% / 95% | 78% / 95% | 2% / 94% | 80% / 94% | 84% / 96% |
+| B17b | Come B17a1, con un intervallo misurato corretto (±0,5 punti) | 81% / 95% | 28% / 52% | 79% / 94% | 77% / 96% | 79% / 96% | 100% / 100% | 80% / 94% | 86% / 96% |
+| B17c | Consenso per sessione circa 18%, intervallo misurato spostato di 2 punti (periodo diverso) | 0% / 0% | 0% / 0% | 79% / 95% | 77% / 94% | 76% / 95% | 99% / 100% | 70% / 89% | 81% / 95% |
+| B17d | Tasso per sessione dichiarato per errore «per visitatore» (consenso per sessione circa 65%) | 100% / 100% | 100% / 100% | 84% / 97% | 84% / 97% | 83% / 97% | 39% / 61% | 84% / 98% | 86% / 97% |
+| B17d2 | Come B17d, a consenso per sessione circa 18% | 100% / 100% | 100% / 100% | 83% / 97% | 83% / 97% | 80% / 97% | 0% / 0% | 82% / 97% | 84% / 96% |
+| B17e | Caso simile al test reale: consenso per sessione circa 18%, «quanto converte» 0,1, intervallo misurato corretto | 81% / 95% | 46% / 73% | 100% / 100% | 100% / 100% | 100% / 100% | 100% / 100% | 78% / 94% | 96% / 100% |
 | B14 | Eventi chiave molto sovradispersi (a grappoli di 5) | 78% / 95% | 80% / 96% | 77% / 94% | 81% / 95% | 81% / 95% | 88% / 99% | 78% / 95% | 86% / 97% |
 
 ## Errore della stima centrale
@@ -74,4 +81,11 @@ Errore relativo mediano della stima centrale sul totale; tra parentesi la semi-a
 | B16b | +0% (±26%) | +1% (±31%) | +1% (±25%) | +1% (±26%) |
 | B16c | +1% (±27%) | +1% (±34%) | +1% (±27%) | +0% (±29%) |
 | B16d | +4% (±23%) | +2% (±33%) | +2% (±26%) | +3% (±27%) |
+| B17a1 | +0% (±4%) | +0% (±22%) | +1% (±16%) | +1% (±17%) |
+| B17a2 | +0% (±6%) | +1% (±42%) | +1% (±31%) | +1% (±34%) |
+| B17b | +0% (±1%) | +0% (±21%) | +1% (±16%) | +1% (±17%) |
+| B17c | -10% (±2%) | -5% (±92%) | -5% (±68%) | -7% (±70%) |
+| B17d | -7% (±18%) | -3% (±25%) | -3% (±19%) | -3% (±21%) |
+| B17d2 | -16% (±43%) | -11% (±99%) | -9% (±77%) | -11% (±81%) |
+| B17e | +0% (±3%) | +0% (±50%) | +0% (±37%) | +0% (±40%) |
 | B14 | +1% (±27%) | +2% (±34%) | +0% (±27%) | +0% (±29%) |

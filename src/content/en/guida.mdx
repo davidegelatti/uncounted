@@ -114,6 +114,21 @@ In some tools this rate is called the **opt-in rate**.
 
 **If the banner changed** during the period, enter the date of the change and the new rate in expert settings.
 
+<h3 id="per-session-rate">The per-session rate</h3>
+
+Choose **“Per session”** if the rate is the share of **sessions** with consent: for example, if you calculate it from the BigQuery export with Consent Mode Advanced (see the BigQuery question in the [Frequently asked questions](#faq)). A per-session rate already accounts for how often visitors who accept and those who don’t come back: the estimator doesn’t use “How often they come back” for sessions, key events, transactions or revenue, only for unique users in the period. Visitors who ignore the banner are already included, because their sessions have no consent.
+
+Two warnings:
+
+- **Same scope.** The rate must come from the same period and the same sessions as the export. A rate from another period, or from only part of the site, can differ by a few points: the estimate would look precise but be shifted.
+- **Not page views.** A rate calculated on page views isn’t per session: visitors who accept tend to view more pages, so per page view the consent rate comes out higher and missing sessions are underestimated. In a real case the per-page-view rate was 26.3% and the per-session rate 18.4%: with the former, the estimated sessions were about half the true ones.
+
+<h3 id="measured-range">The measured range</h3>
+
+If you measured the rate several times, for example over sub-periods, and know the lowest and highest value, choose **“I have a measured range”** and enter them. The estimator reads it as the range the true rate falls in 19 times out of 20, around the value you entered; even with two equal values it keeps a minimum margin. It works with every measurement: with “Per visitor” and “Per banner shown” it narrows only the uncertainty on the rate, while the uncertainty on “How often they come back” remains.
+
+**A limit the range doesn’t include.** GA4 counts sessions and users approximately (with an algorithm called HyperLogLog), so a comparison with BigQuery can show a gap of a few percent: in a real case, 360 sessions with consent in GA4 against 351 in BigQuery. The estimator doesn’t model it: keep it in mind when the range is very narrow.
+
 </section>
 
 <section id="consent-mode-check">

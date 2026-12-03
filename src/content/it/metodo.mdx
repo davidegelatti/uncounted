@@ -77,7 +77,10 @@ Dividere le sessioni per il tasso di accettazione sarebbe corretto solo se chi a
 Conta anche **come** la CMP calcola il tasso:
 
 - **per visitatore**: chi ha accettato diviso i visitatori unici. È la misura più adatta;
-- **per banner mostrato**: accettazioni divise per le volte in cui il banner è apparso. Chi accetta non rivede più il banner, mentre chi lo ignora lo rivede a ogni visita: il tasso risulta più basso.
+- **per banner mostrato**: accettazioni divise per le volte in cui il banner è apparso. Chi accetta non rivede più il banner, mentre chi lo ignora lo rivede a ogni visita: il tasso risulta più basso;
+- **per sessione**: sessioni con consenso divise per tutte le sessioni, per esempio misurate da BigQuery. Contiene già quante volte ritornano chi accetta e chi no, quindi «Quante volte ritorna» non entra nelle sessioni e resta solo per gli utenti unici del periodo, ricavando il tasso per visitatore con *p = q·r / (1 − q + q·r)*. Le sessioni totali sono le osservate divise per il tasso, e l’intervallo dipende solo dall’incertezza del tasso. Vale se il tasso viene dallo stesso periodo e dalle stesse sessioni dell’export; un tasso calcolato sulle visualizzazioni di pagina non è per sessione e risulta più alto.
+
+Se il tasso è stato misurato, si può inserire anche l’**intervallo misurato** (il valore più basso e il più alto): lo stimatore lo legge come intervallo al 95% attorno al tasso, con un margine minimo. GA4 conta sessioni e utenti in modo approssimato, quindi un confronto con BigQuery può differire di qualche punto percentuale: l’intervallo non lo comprende.
 
 Dichiarare la misura sbagliata costa caro: nelle prove, un tasso «per banner» dichiarato «per visitatore» gonfia le sessioni stimate del 19% ([Validazione](/it/validazione/#robustness)). Per questo lo stimatore lo chiede, e accetta «non lo so» allargando l’intervallo.
 

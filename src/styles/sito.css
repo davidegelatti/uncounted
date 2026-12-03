@@ -218,6 +218,13 @@ body.strumento-banco .piede { margin-top: 0; }
 label.et-campo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.45rem; font-weight: 600; margin-bottom: 0.25rem; }
 input[type='number'], input[type='text'], input[type='date'], select { font: inherit; min-height: 44px; box-sizing: border-box; padding: 0.4rem 0.6rem; border: 1px solid var(--testo-2); border-radius: 0; background: var(--sup); color: var(--testo); width: 100%; font-variant-numeric: tabular-nums; }
 input[type='range'] { width: 100%; accent-color: var(--blu); min-height: 32px; }
+/* cursore dei rapporti con il valore scritto accanto (due decimali): METODO §13.3 */
+.cursore-esatto { display: flex; align-items: center; gap: 0.6rem; }
+.cursore-esatto input[type='range'] { flex: 1; min-width: 0; }
+.cursore-esatto .valore-esatto { width: 4.2rem; flex: none; min-height: 36px; padding: 0.25rem 0.4rem; text-align: right; font-variant-numeric: tabular-nums; }
+/* intervallo misurato del tasso: due campi affiancati */
+.intervallo-misurato { margin: 0 0 0.8rem; }
+.intervallo-misurato .due { grid-template-columns: repeat(2, minmax(0, 8rem)); }
 fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
 legend { font-weight: 600; padding: 0; }
 .aiuto-btn { border: 1px solid var(--bordo); background: transparent; color: var(--testo-2); border-radius: 50%; width: 1.5rem; height: 1.5rem; font: 600 0.8rem var(--mono); cursor: pointer; flex: none; }

@@ -11,6 +11,8 @@ const SEMPLICI: [string, keyof Stato][] = [
   ['ic', 'icona'],
   ['t', 'tasso'],
   ['ta', 'precisione'],
+  ['tda', 'tassoDa'],
+  ['taa', 'tassoA'],
   ['tm', 'misura'],
   ['ti', 'ignora'],
   ['tq', 'quotaIgnora'],
@@ -25,8 +27,8 @@ const AMMESSI: Partial<Record<keyof Stato, string[]>> = {
   cm: ['basic', 'advanced', 'nonso'],
   identita: ['combinata', 'osservata', 'nonso'],
   icona: ['inclusi', 'no', 'nonso'],
-  precisione: ['preciso', 'stima', 'massima'],
-  misura: ['utente', 'banner', 'nonso'],
+  precisione: ['preciso', 'stima', 'massima', 'intervallo'],
+  misura: ['utente', 'banner', 'nonso', 'sessione'],
   ignora: ['incluso', 'escluso', 'nonso'],
   pubblico: ['consumo', 'tecnico', 'misto', 'server', 'valore'],
   metrica: ['sessioni', 'utentiGiorno', 'eventi', 'transazioni', 'entrate'] satisfies Metrica[],
@@ -56,7 +58,7 @@ export function codifica(s: Stato): string {
     }
   });
   for (const k of IPOTESI) {
-    if (s.valori[k] !== null) p.set(k, String(s.valori[k]));
+    if (s.valori[k] !== null) p.set(k, String(Math.round(s.valori[k]! * 100) / 100));
     if (s.sicurezza[k] !== '1') p.set(`s${k}`, s.sicurezza[k]);
   }
   return p.toString();

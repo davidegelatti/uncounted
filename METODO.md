@@ -1,6 +1,6 @@
 # Metodo statistico — stimatore del traffico GA4 perso per mancato consenso
 
-**Stato: metodo implementato e validato. Ultima revisione: definizione e valori degli «ordini persi per altre cause» (§12). La revisione non ha cambiato il motore di calcolo: lo garantisce il test di regressione.**
+**Stato: metodo implementato e validato. Ultima revisione: tasso misurato per sessione e intervallo misurato del tasso (§13). Le misure che c'erano prima danno gli stessi risultati di prima: lo garantisce il test di regressione.**
 
 Questo documento descrive come lo strumento passa dai numeri che GA4 mostra (solo chi ha
 dato il consenso) a una stima dei numeri totali, e quanto ci si può fidare del risultato.
@@ -97,6 +97,7 @@ all'utente **come è misurato il suo tasso** e adatta di conseguenza l'ipotesi s
 | **Per utente** (visitatori unici che hanno accettato ÷ visitatori unici) | sessioni per utente di chi non accetta ÷ di chi accetta | 0,80 (0,45 – 1,45) |
 | **Per visualizzazione del banner** (accettazioni ÷ banner mostrati) | sessioni generate per ogni banner non accettato ÷ sessioni generate per ogni accettazione | 0,60 (0,27 – 1,30) |
 | **Non lo so** | — | 0,70 (0,27 – 1,80) |
+| **Per sessione** (sessioni con consenso ÷ sessioni, per esempio da BigQuery) | non entra nelle sessioni: serve solo agli utenti unici del periodo (§13) | 0,80 (0,45 – 1,45) |
 
 Motivazione. *Per utente*: chi non accetta comprende molti visitatori di passaggio (una
 visita e via), quindi in media meno sessioni a testa; ma l'effetto può invertirsi, da cui
@@ -106,7 +107,8 @@ il rapporto è quindi più basso e più incerto. **Non esistono fonti pubbliche 
 questi valori: sono giudizi ragionati**, da trattare come tali.
 
 La forma della formula è la stessa nei tre casi (`S × odds × r_freq`): cambia solo il
-prior. Questo tiene il modello semplice.
+prior. Questo tiene il modello semplice. Il quarto caso, il tasso **per sessione**, è diverso:
+`r_freq` è già compreso nel tasso ed esce dalla formula delle sessioni (§13).
 
 ### 2.2 Chi ignora il banner
 
@@ -716,6 +718,13 @@ necessario, per prudenza.
 | Consenso diverso, stesse visite tra dispositivi (B16c) | Corretto con il solo tasso globale: sessioni +1%, copertura 79% / 95% |
 | Ordini reali con 20% di altre perdite (B13, B13b; §12) | Pubblico «misto / non lo so»: transazioni +14%, copertura 66% / 100%. **Pubblico dichiarato «largo consumo»: +16%, copertura 0% / 32%** |
 | Eventi chiave a grappoli (B14) | Nessun danno |
+| Tasso per sessione dichiarato tale, «preciso»; `r_freq` vero 0,6 (B17a1) | Sessioni corrette: copertura 80% / 95%, ampiezza al 95% **0,08** (A1: 0,54). Utenti unici coperti (98% / 100%) |
+| Lo stesso, `r_freq` vero 1,4 (B17a2) | Sessioni corrette (81% / 95%, ampiezza 0,11). Utenti unici sovrastimati del 30%, copertura 2% / 94%: limite già noto del prior di `r_freq` (1,4 è al bordo di 0,44 – 1,44), qui confinato agli utenti unici |
+| Lo stesso, con un intervallo misurato corretto (B17b) | Sessioni corrette (81% / 95%), ampiezza **0,014**; per canale 80% / 94%. Utenti-giorno 28% / 52% (limite del §13.1) |
+| Intervallo misurato spostato di 2 punti, consenso circa 18% (B17c) | Sessioni sottostimate del 10%, copertura 0% / 0% |
+| Tasso per sessione dichiarato «per visitatore», consenso circa 65% (B17d) | Sessioni sottostimate del 7%, copertura 100% / 100% (intervallo largo) |
+| Lo stesso, consenso circa 18% (B17d2) | **Sessioni sottostimate del 16%**, copertura 100% / 100% solo perché l'intervallo è largo (ampiezza 0,87); utenti unici 0% / 0% |
+| Caso simile al test reale: consenso per sessione circa 18%, `r_conv` 0,1, intervallo misurato (B17e) | Sessioni corrette (81% / 95%, ampiezza 0,05); eventi chiave e transazioni sempre coperti, con l'intervallo largo di «quanto converte» |
 
 Sui dispositivi: il solo tasso globale sbaglia quando i dispositivi differiscono sia nel consenso sia nel numero di
 visite per visitatore (il tasso conta visitatori, GA4 conta sessioni). Con le differenze provate l'errore è del 4% e la
@@ -852,3 +861,123 @@ blocca GA rifiuta di più: è la verifica che non c'è doppio conteggio.
 
 Se il gestionale registrasse lo stato del consenso di ogni ordine, `g` si potrebbe misurare invece di
 ipotizzare. Non è previsto dallo strumento.
+
+---
+
+## 13. Tasso per sessione e intervallo misurato
+
+Aggiunti dopo un confronto reale con BigQuery (Consent Mode Advanced senza modellazione, 22 giorni). Con il
+tasso misurato per sessione e il rapporto di conversione misurato, la stima centrale era corretta, ma
+l'intervallo probabile delle sessioni restava largo per due ragioni: lo strumento applicava comunque
+l'incertezza di `r_freq`, che un tasso per sessione contiene già, e la precisione più stretta («± 3 punti»)
+è assoluta, quindi al 18% vale circa ± 17% in termini relativi. Nel test l'utente aveva scelto «Per banner
+mostrato», l'opzione più vicina. Le due novità sono facoltative: le misure di prima danno gli stessi risultati
+a parità di seme (test di regressione e golden).
+
+### 13.1 Il tasso per sessione
+
+`q` è la quota di **sessioni** con consenso. Con `p` = quota di visitatori con consenso e `r` = `r_freq`, le
+sessioni di chi accetta sono proporzionali a `p` e quelle di chi non accetta a `(1 − p)·r`, quindi
+
+```
+q = p / (p + (1 − p)·r)
+```
+
+e, risolvendo per `p` (`q·(p + r − p·r) = p`, cioè `q·r = p·(1 − q + q·r)`):
+
+```
+p = q·r / (1 − q + q·r)          equivalente sugli odds:   (1 − p)/p = [(1 − q)/q] / r
+```
+
+Verifica: con `q = 0,184` e `r = 0,63` si ottiene `p = 0,124`, e da `p` si torna a `q = 0,184`.
+
+**Nel motore** (`misura = 'sessione'`):
+
+- **sessioni perse** per riga = `S × odds_q`, con `odds_q = (1 − q)/q`, la variazione tra canali e il
+  ricentraggio di sempre (§3.2). `r_freq` non entra;
+- **eventi chiave, transazioni, entrate**: si ricavano dalle sessioni perse come prima, con `r_conv` e `r_aov`
+  invariati e con il loro rumore (Poisson e Gamma);
+- **utenti-giorno**: come prima seguono le sessioni perse (`sessioni perse × utenti/sessioni` della riga),
+  quindi non dipendono da `r_freq`. Limite: il rapporto utenti/sessioni di chi non accetta può differire da quello
+  osservato quando chi non accetta ritorna meno o più spesso (nella validazione di 1 – 2 punti). Con gli intervalli
+  larghi delle altre misure non si vede; con un intervallo misurato molto stretto la copertura degli utenti-giorno
+  scende (B17b: 28% / 52%). Non è modellato;
+- **utenti unici del periodo** = `U_periodo × (odds_q / r) × r_utenti`, cioè gli odds per visitatore ricavati
+  con l'inversa. È l'unico punto in cui resta «Quante volte ritorna», con il prior per visitatore
+  (0,80; 0,45 – 1,45) e `r_utenti` = 1,00 (0,75 – 1,35), come per la misura per visitatore: `p` è ricavato,
+  non è un tasso per banner. L'interfaccia lo dice accanto al cursore e alle schede degli utenti;
+- **ancoraggio agli ordini reali**: le transazioni perse attese usano lo stesso moltiplicatore delle sessioni,
+  senza `r_freq`;
+- **sensibilità e scomposizione dell'incertezza**: `r_freq` non compare per le grandezze delle sessioni;
+- `r_freq` viene comunque estratto, perché la sequenza casuale resti la stessa delle altre misure.
+
+**Chi ignora il banner** è già compreso: una sessione senza consenso è senza consenso, che il visitatore abbia
+rifiutato o ignorato il banner. La domanda non viene fatta e il motore usa «già compreso»; chiederla
+inviterebbe a contare due volte chi ignora.
+
+**Niente rumore di Poisson sulle sessioni.** Con le altre misure le sessioni perse sono estratte da
+una Poisson attorno a `S × odds × r_freq`. Con un tasso per sessione misurato sullo stesso perimetro dell'export,
+`q` è la quota realizzata in quelle sessioni, non una probabilità: le sessioni totali sono `S / q`, senza un
+rumore aggiuntivo (nel test reale sarebbero state circa ± 40 sessioni che non esistono). La ripartizione per canale resta
+coperta (B17b: 80% / 94%), perché lì domina la variazione del consenso tra canali. La scelta
+**presuppone un tasso misurato sullo stesso perimetro dell'export**. Se il tasso è impreciso (± 10 o
+± 20 punti), l'incertezza di `q` domina comunque e togliere il Poisson non cambia l'ampiezza in modo
+apprezzabile. Per eventi chiave e transazioni il rumore resta: quelli persi sono davvero non osservati.
+
+**Nell'interfaccia**: il riquadro principale non spiega più «perché il X% e non il Y%», perché la quota di
+sessioni mostrata coincide con il tasso; il «calcolo semplice» non viene mostrato per sessioni e utenti-giorno
+(coinciderebbe con la stima). Avvertenze: il tasso deve venire dallo stesso perimetro dell'export, e un tasso
+calcolato sulle **visualizzazioni di pagina** non è un tasso per sessione. Chi accetta tende a vedere più pagine
+(nel test 1,99 per sessione contro 1,25), quindi per page view l'accettazione risulta più alta (26,3% contro
+18,4%) e le sessioni stimate crollano (circa − 49% nel test).
+
+### 13.2 L'intervallo misurato
+
+Con «Ho un intervallo misurato» l'utente inserisce `[a, b]` accanto al tasso principale `m`, che deve stare
+dentro. L'intervallo è letto come **intervallo al 95%**, sulla stessa scala logit della distribuzione del tasso
+(§3.2), con **mediana uguale al tasso inserito**. Se `m` non sta al centro si usa una normale a due pezzi:
+
+```
+σ_basso = (logit m − logit a) / 1,96        σ_alto = (logit b − logit m) / 1,96
+tasso = logistica(logit m + σ·z),  con σ = σ_basso se z < 0, σ_alto se z ≥ 0
+```
+
+Così il 2,5° e il 97,5° percentile cadono esattamente su `a` e `b`.
+
+**Margine minimo: σ = 0,01 per lato**, sul logit. Vuol dire circa ± 2% sugli odds al 95%: ± 0,3 punti al 18%,
+± 0,5 punti al 50%. Anche con due valori uguali l'incertezza non è zero. Non si usa il ± 10% minimo delle
+ipotesi (σ = 0,05 sul logaritmo), pensato per rapporti che sono giudizi: qui il dato è misurato, e al 18% il
+± 10% darebbe ± 1,45 punti, tre volte l'intervallo misurato nel test (17,9 – 18,8, con σ di circa 0,0175 sotto
+e 0,0133 sopra, che restano come sono).
+
+**Con le varie misure.** L'intervallo descrive il tasso nella sua misura (per visitatore, per banner, per
+sessione). Con «per visitatore» e «per banner» stringe solo l'incertezza del tasso: resta quella di
+`r_freq`. I **tassi per periodo** usano l'incertezza equivalente dell'intervallo, `(b − a) / 3,92` in
+punti, con lo stesso minimo. I **tassi per dispositivo** e i **conteggi** sostituiscono il tasso globale come
+prima: l'intervallo non si usa e l'interfaccia lo dice.
+
+**Limite dichiarato, non modellato.** GA4 conta sessioni e utenti in modo approssimato (HyperLogLog). Un
+confronto con BigQuery può quindi mostrare uno scarto di qualche punto percentuale che l'intervallo non
+comprende: nel test reale 360 sessioni con consenso in GA4 contro 351 in BigQuery. Con un intervallo molto
+stretto va tenuto presente.
+
+### 13.3 Precisione dei cursori
+
+I cursori dei rapporti restano a passi di 0,05, comodi per chi li usa in modo approssimativo. Accanto a ogni
+cursore c'è un piccolo campo in cui scrivere il valore con due decimali (per esempio 0,09, misurato), dentro
+gli stessi limiti del cursore. Il margine minimo delle ipotesi (± 10%) non cambia. Il link con le ipotesi, il
+CSV e la stampa riportano il valore con due decimali.
+
+### 13.4 Validazione
+
+Scenari B17 del banco (§6, tabelle complete in [VALIDAZIONE.md](VALIDAZIONE.md)): risultati nel §11.2. In sintesi:
+dichiarato correttamente, il tasso per sessione dà sessioni con copertura nominale e intervalli da 5 a 40 volte più
+stretti; il danno viene da un tasso preso da un altro perimetro (B17c: − 10%) o dichiarato con la misura sbagliata
+(B17d2: − 16% al 18% di consenso). Gli scenari A1 – A6 e B6 – B16 danno gli stessi numeri di prima.
+
+**Caso reale** (lo stesso del confronto con BigQuery: tasso 18,4% per sessione, intervallo 17,9 – 18,8, ritorno 1,0,
+conversione 0,09): sessioni ≈ 1.960, probabilmente tra 1.930 e 1.990, quasi certamente tra 1.920 e 2.010 (riferimento
+BigQuery 1.865 – 1.963, calcolato su 351 sessioni con consenso invece delle 360 di GA4); eventi chiave ≈ 67, tra 55 e
+95 (51 – 119), contro 66 misurati. Prima, con «per banner mostrato» e l'incertezza di `r_freq`, l'intervallo
+probabile delle sessioni era 1.290 – 3.141.
+

@@ -33,10 +33,17 @@ export type Precisione = 'preciso' | 'stima' | 'massima';
 export const SD_PRECISIONE: Record<Precisione, number> = { preciso: 0.015, stima: 0.05, massima: 0.1 };
 
 export type TassoInput =
-  | { tipo: 'percentuale'; valore: number; precisione: Precisione }
+  | {
+      tipo: 'percentuale';
+      valore: number;
+      precisione: Precisione;
+      /** Intervallo misurato (frazioni 0–1), letto come intervallo al 95%: se c'è, sostituisce la precisione. */
+      intervallo?: { da: number; a: number };
+    }
   | { tipo: 'conteggi'; accettati: number; nonAccettati: number };
 
-export type Misura = 'utente' | 'banner' | 'nonso';
+/** Come è misurato il tasso: per visitatore, per banner mostrato, per sessione (METODO §13), non noto. */
+export type Misura = 'utente' | 'banner' | 'nonso' | 'sessione';
 
 export interface Config {
   tasso: TassoInput;
@@ -64,13 +71,18 @@ export const R_FREQ_PREDEFINITI: Record<Misura, PriorLN> = {
   utente: { mediana: 0.8, sigma: 0.3 },
   banner: { mediana: 0.6, sigma: 0.4 },
   nonso: { mediana: 0.7, sigma: 0.48 },
+  // con la misura per sessione r_freq serve solo agli utenti unici del periodo (METODO §13)
+  sessione: { mediana: 0.8, sigma: 0.3 },
 };
 export const R_UTENTI_PREDEFINITI: Record<Misura, PriorLN> = {
   utente: { mediana: 1, sigma: 0.15 },
   banner: { mediana: 0.8, sigma: 0.4 },
   nonso: { mediana: 0.9, sigma: 0.4 },
+  sessione: { mediana: 1, sigma: 0.15 },
 };
 export const SIGMA_MINIMA = 0.05;
+/** Margine minimo (deviazione standard sul logit, per lato) di un intervallo misurato del tasso: METODO §13. */
+export const SIGMA_LOGIT_MINIMA_INTERVALLO = 0.01;
 export const IGNORA_PREDEFINITO = { mediana: 0.15, sigmaLogit: 0.75 };
 export const ALTRE_PERDITE_PREDEFINITO: PriorLN = { mediana: 0.05, sigma: 0.55 };
 
@@ -354,9 +366,12 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
   }
 
   // ---------- Tasso di consenso: componenti ----------
+  const intervallo = cfg.tasso.tipo === 'percentuale' ? cfg.tasso.intervallo : undefined;
   const sdBase =
     cfg.tasso.tipo === 'percentuale'
-      ? SD_PRECISIONE[cfg.tasso.precisione]
+      ? intervallo
+        ? Math.max(0, intervallo.a - intervallo.da) / 3.92
+        : SD_PRECISIONE[cfg.tasso.precisione]
       : (() => {
           const nn = Math.max(1, cfg.tasso.accettati + cfg.tasso.nonAccettati);
           const m = tassoNominale({ ...cfg, device: undefined });
@@ -364,27 +379,45 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
         })();
   const sdAltri = cfg.tasso.tipo === 'percentuale' ? sdBase : SD_PRECISIONE.stima;
 
-  type Componente = { lp: number; s: number; w: number };
+  // sLo / sHi: deviazione standard sul logit sotto e sopra la mediana (uguali, salvo con un intervallo misurato asimmetrico)
+  type Componente = { lp: number; sLo: number; sHi: number; w: number };
+  const conMinimo = (x: number): number => (intervallo ? Math.max(SIGMA_LOGIT_MINIMA_INTERVALLO, x) : x);
+  const comp = (t: number, sd: number, w: number): Componente => {
+    const s0 = conMinimo(sigmaLogitDaSd(t, sd));
+    return { lp: logit(t), sLo: s0, sHi: s0, w };
+  };
   const compSeg: Componente[][] = [];
   if (cfg.device && cfg.device.length) {
     const tot = cfg.device.reduce((x, d) => x + d.quota, 0) || 1;
     compSeg.push(
       cfg.device.map((d) => {
         const t = tassoSicuro(d.tasso);
-        return { lp: logit(t), s: sigmaLogitDaSd(t, sdAltri), w: d.quota / tot };
+        return comp(t, sdAltri, d.quota / tot);
       }),
     );
+  } else if (intervallo) {
+    // Intervallo misurato [da, a] letto come 95%, mediana = tasso inserito: normale a due pezzi sul logit.
+    const m = tassoNominale(cfg);
+    const lp = logit(m);
+    compSeg.push([
+      {
+        lp,
+        sLo: conMinimo((lp - logit(tassoSicuro(Math.min(intervallo.da, m)))) / 1.96),
+        sHi: conMinimo((logit(tassoSicuro(Math.max(intervallo.a, m))) - lp) / 1.96),
+        w: 1,
+      },
+    ]);
   } else {
     const m = tassoNominale(cfg);
-    compSeg.push([{ lp: logit(m), s: sigmaLogitDaSd(m, sdBase), w: 1 }]);
+    compSeg.push([comp(m, sdBase, 1)]);
   }
   for (const p of periodi) {
     const t = tassoSicuro(p.tasso);
-    compSeg.push([{ lp: logit(t), s: sigmaLogitDaSd(t, sdAltri), w: 1 }]);
+    compSeg.push([comp(t, sdAltri, 1)]);
   }
   const oddsSeg = (s: number, z: number): number => {
     let o = 0;
-    for (const k of compSeg[s]) o += k.w * Math.exp(-(k.lp + k.s * z));
+    for (const k of compSeg[s]) o += k.w * Math.exp(-(k.lp + (z < 0 ? k.sLo : k.sHi) * z));
     return o;
   };
 
@@ -399,6 +432,10 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
     sFisso[c] = sigmaLogitDaSd(t, sdAltri);
     haFissi = true;
   }
+
+  // Misura per sessione (METODO §13): il tasso è già una quota di sessioni, quindi r_freq non entra nelle sessioni
+  // (né in ciò che ne deriva) e le sessioni perse non hanno rumore di Poisson; r_freq serve solo agli utenti del periodo.
+  const perSessione = cfg.misura === 'sessione';
 
   // ---------- Ancoraggio: preparazione ----------
   let ancoraAttiva = false;
@@ -457,7 +494,7 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
     let q = 0;
     const zq = g.normale();
     const uq = g.u();
-    if (cfg.ignora.modo !== 'incluso' && !(cfg.ignora.modo === 'nonso' && uq < 0.5)) {
+    if (!perSessione && cfg.ignora.modo !== 'incluso' && !(cfg.ignora.modo === 'nonso' && uq < 0.5)) {
       const quota = cfg.ignora.quota;
       if (quota !== undefined && quota > 0 && quota < 1) {
         q = 1 / (1 + Math.exp(-(logit(quota) + sigmaLogitDaSd(quota, 0.03) * zq)));
@@ -523,7 +560,7 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
       if (!inAncora![i]) continue;
       const c = cDi[i];
       const lam = (gT.kappa + T[i]) / (gT.kappa / P.lamT[c] + S[i]);
-      const e = S[i] * P.odds[sDi[i] * C + c] * P.rFreq * lam;
+      const e = S[i] * P.odds[sDi[i] * C + c] * (perSessione ? 1 : P.rFreq) * lam;
       M += e;
       MR += e * P.mu[c];
     }
@@ -633,7 +670,8 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
     lnRc[m] = Math.log(P.rConv);
     lnRck[m] = Math.log(rConvK);
     lnRa[m] = Math.log(P.rAov);
-    if (cfg.utentiPeriodo) utPeriodo[m] = cfg.utentiPeriodo * P.oddsGlob * P.rUt;
+    // con la misura per sessione gli odds per visitatore sono odds_q / r_freq (p = q·r / (1 − q + q·r))
+    if (cfg.utentiPeriodo) utPeriodo[m] = cfg.utentiPeriodo * (perSessione ? P.oddsGlob / P.rFreq : P.oddsGlob) * P.rUt;
 
     let sommaAncT = 0;
     let sommaAncMedia = 0;
@@ -648,8 +686,8 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
         mediaT[r] = 0;
         continue;
       }
-      const molt = P.odds[sDi[r] * C + c] * P.rFreq;
-      const L = g.poisson(molt * (s < 50 ? g.gamma(s) : s));
+      const molt = P.odds[sDi[r] * C + c] * (perSessione ? 1 : P.rFreq);
+      const L = perSessione ? molt * s : g.poisson(molt * (s < 50 ? g.gamma(s) : s));
       const Ul = (L * U[r]) / s;
       let Kl = 0;
       if (P.lamK[c] > 0) {
@@ -809,7 +847,7 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
   let scomposizione: Risultato['scomposizione'] = null;
   if (!ancoraAttiva) {
     const vO = varianza(lnOdds);
-    const vF = varianza(lnRf);
+    const vF = perSessione ? 0 : varianza(lnRf);
     const vC = varianza(lnRc);
     const vCk = varianza(lnRck);
     const vA = varianza(lnRa);
@@ -834,13 +872,16 @@ export function stima(dati: Dati, cfg: Config, progresso?: (frazione: number) =>
     };
   }
 
-  const puntuale = (o: number, rf: number, rc: number, rck: number, ra: number): Record<Metrica, number> => ({
-    sessioni: oss.sessioni * (1 + o * rf),
-    utentiGiorno: oss.utentiGiorno * (1 + o * rf),
-    eventi: oss.eventi * (1 + o * rf * rck),
-    transazioni: oss.transazioni * (1 + o * rf * rc),
-    entrate: oss.entrate * (1 + o * rf * rc * ra),
-  });
+  const puntuale = (o: number, rf0: number, rc: number, rck: number, ra: number): Record<Metrica, number> => {
+    const rf = perSessione ? 1 : rf0;
+    return {
+      sessioni: oss.sessioni * (1 + o * rf),
+      utentiGiorno: oss.utentiGiorno * (1 + o * rf),
+      eventi: oss.eventi * (1 + o * rf * rck),
+      transazioni: oss.transazioni * (1 + o * rf * rc),
+      entrate: oss.entrate * (1 + o * rf * rc * ra),
+    };
+  };
   const pDi = (o: number): number => 1 / (1 + o);
   const sensibilita: Risultato['sensibilita'] = {
     centrale: puntuale(qOdds.p50, qRf.p50, qRc.p50, qRck.p50, qRa.p50),

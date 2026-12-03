@@ -63,6 +63,8 @@ export interface EsitoSint {
     perUtente: number;
     perUtenteSenzaIgnora: number;
     perBanner: number;
+    /** Quota di sessioni con consenso sul totale vero (come la misurerebbe BigQuery sullo stesso perimetro) */
+    perSessione: number;
     accettati: number;
     rifiutati: number;
     ignorati: number;
@@ -334,6 +336,7 @@ export function genera(sc: ScenarioSint, rng: Rng): EsitoSint {
       perUtente: nA / vis,
       perUtenteSenzaIgnora: nA / Math.max(1, nA + nR),
       perBanner: nA / impressioni,
+      perSessione: righe.reduce((x, r) => x + r.sessioni, 0) / Math.max(1, verita.sessioni),
       accettati: nA,
       rifiutati: nR,
       ignorati: nI,

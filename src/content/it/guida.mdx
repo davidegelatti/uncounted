@@ -112,6 +112,21 @@ Le piattaforme chiamano e calcolano il tasso in modi diversi. Quello che segue r
 
 **Se il banner è cambiato** durante il periodo, indica la data del cambio e il nuovo tasso nelle impostazioni per esperti.
 
+<h3 id="per-session-rate">Il tasso per sessione</h3>
+
+Scegli **«Per sessione»** se il tasso è la quota di **sessioni** con consenso: per esempio se lo calcoli dall’export BigQuery con il Consent Mode Advanced (vedi la domanda su BigQuery nelle [Domande frequenti](#faq)). Un tasso per sessione tiene già conto di quante volte ritornano chi accetta e chi no: lo stimatore non usa «Quante volte ritorna» per sessioni, eventi chiave, transazioni ed entrate, ma solo per gli utenti unici del periodo. Chi ignora il banner è già compreso, perché le sue sessioni sono senza consenso.
+
+Due avvertenze:
+
+- **Stesso perimetro.** Il tasso deve venire dallo stesso periodo e dalle stesse sessioni dell’export. Un tasso di un altro periodo, o di una sola parte del sito, può differire di qualche punto: la stima sembrerebbe precisa ma sarebbe spostata.
+- **Non le visualizzazioni di pagina.** Un tasso calcolato sulle page view non è per sessione: chi accetta tende a vedere più pagine, quindi per page view l’accettazione risulta più alta e le sessioni mancanti vengono sottostimate. In un caso reale il tasso per page view era del 26,3%, quello per sessione del 18,4%: con il primo, le sessioni stimate erano circa la metà di quelle vere.
+
+<h3 id="measured-range">L’intervallo misurato</h3>
+
+Se hai misurato il tasso più volte, per esempio su sotto-periodi, e conosci il valore più basso e il più alto, scegli **«Ho un intervallo misurato»** e inseriscili. Lo stimatore lo legge come l’intervallo in cui il tasso vero cade 19 volte su 20, attorno al valore che hai scritto; anche con due valori uguali tiene un margine minimo. Vale con tutte le misure: con «Per visitatore» e «Per banner mostrato» stringe solo l’incertezza sul tasso, mentre resta quella su «Quante volte ritorna».
+
+**Un limite che l’intervallo non comprende.** GA4 conta sessioni e utenti in modo approssimato (con un algoritmo chiamato HyperLogLog), quindi un confronto con BigQuery può mostrare uno scarto di qualche punto percentuale: in un caso reale, 360 sessioni con consenso in GA4 contro 351 in BigQuery. Lo stimatore non lo modella: tienine conto quando l’intervallo è molto stretto.
+
 </section>
 
 <section id="consent-mode-check">

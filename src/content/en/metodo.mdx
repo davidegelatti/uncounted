@@ -77,7 +77,10 @@ Dividing sessions by the consent rate would be correct only if visitors who acce
 **How** the CMP calculates the rate also matters:
 
 - **per visitor**: visitors who accepted divided by unique visitors. This is the best fit;
-- **per banner shown**: acceptances divided by the times the banner appeared. Visitors who accept never see the banner again, while those who ignore it see it on every visit: the rate comes out lower.
+- **per banner shown**: acceptances divided by the times the banner appeared. Visitors who accept never see the banner again, while those who ignore it see it on every visit: the rate comes out lower;
+- **per session**: sessions with consent divided by all sessions, for example measured in BigQuery. It already contains how often visitors who accept and those who don’t come back, so “How often they come back” doesn’t enter the sessions and remains only for unique users in the period, deriving the per-visitor rate as *p = q·r / (1 − q + q·r)*. Total sessions are the observed ones divided by the rate, and the range depends only on the uncertainty of the rate. This holds if the rate comes from the same period and the same sessions as the export; a rate calculated on page views isn’t per session and comes out higher.
+
+If the rate was measured, you can also enter the **measured range** (the lowest and highest value): the estimator reads it as a 95% range around the rate, with a minimum margin. GA4 counts sessions and users approximately, so a comparison with BigQuery can differ by a few percent: the range doesn’t include that.
 
 Declaring the wrong measurement is costly: in the tests, a “per banner” rate declared “per visitor” inflates the estimated sessions by 19% ([Validation](/en/validation/#robustness)). That’s why the estimator asks, and accepts “I don’t know” by widening the range.
 

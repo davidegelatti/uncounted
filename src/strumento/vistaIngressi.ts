@@ -12,7 +12,9 @@ import {
   IPOTESI,
   LIMITI_CURSORE,
   espertiAttive,
+  erroreIntervallo,
   esitoCM,
+  intervalloTasso,
   ipotesi,
   mancantiTasso,
   margine,
@@ -303,6 +305,18 @@ export function schedaAccessoEsperti(c: Contesto, dove: 'passo' | 'colonna'): st
   return `<div class="scheda accesso-esperti${s.esperti ? ' aperta' : ''}"><div class="riga-tit"><h3 class="ic-prima ic-sliders-horizontal">${c.t('esperti.accessoTitolo')}</h3>${bottone}</div><p class="stato-esperti">${stato}</p>${corpo}</div>`;
 }
 
+/** «Ho un intervallo misurato»: i due estremi, con i controlli (METODO §13). */
+function campiIntervallo(c: Contesto): string {
+  const s = c.s;
+  const err = erroreIntervallo(s);
+  const messaggio = err === 'fuori' ? c.t('tasso.intervalloFuori', { v: `${s.tasso.trim()}%` }) : err ? c.t(err === 'valori' ? 'tasso.intervalloValori' : 'tasso.intervalloOrdine') : '';
+  const uno = (k: 'tassoDa' | 'tassoA', etich: string, segnaposto: string): string =>
+    `<div class="campo"><label class="et-campo" for="c-${k}">${etich}</label><input id="c-${k}" data-c="${k}" type="text" inputmode="decimal" value="${esc(s[k])}" placeholder="${segnaposto}" autocomplete="off"${err ? ' aria-invalid="true" aria-describedby="c-intervallo-e"' : ''}></div>`;
+  return `<div class="intervallo-misurato"><div class="due">${uno('tassoDa', c.t('tasso.intervalloDa'), c.t('tasso.intervalloDaSegnaposto'))}${uno('tassoA', c.t('tasso.intervalloA'), c.t('tasso.intervalloASegnaposto'))}</div>
+    ${messaggio ? `<p class="errore-campo" id="c-intervallo-e">${messaggio}</p>` : ''}
+    <p class="nota">${c.t('tasso.intervalloAvviso')} ${fuori(c, 'intervalloMisurato', c.t('comune.approfondisci'))}</p></div>`;
+}
+
 export function campiTasso(c: Contesto, dove: 'passo' | 'colonna' = 'colonna'): string {
   const s = c.s;
   const sostituito = conteggiValidi(s) || tassoDaDevice(s);
@@ -313,7 +327,7 @@ export function campiTasso(c: Contesto, dove: 'passo' | 'colonna' = 'colonna'): 
   return `<p class="nota">${c.t('tasso.intro')} ${fuori(c, 'trovaTasso', c.t('tasso.doveTrovarlo'))}</p>
     ${
       sostituito
-        ? `<p class="nota">${c.t(conteggiValidi(s) ? 'esperti.conteggiUsa' : 'tasso.riepDevice')}</p>`
+        ? `<p class="nota">${c.t(conteggiValidi(s) ? 'esperti.conteggiUsa' : 'tasso.riepDevice')}</p>${s.precisione === 'intervallo' ? `<p class="nota">${c.t('tasso.intervalloNonUsato')}</p>` : ''}`
         : `<div class="campo stretto"><label class="et-campo" for="c-tasso">${c.t('tasso.valore')}</label>
           <input id="c-tasso" data-c="tasso" type="text" inputmode="decimal" value="${esc(s.tasso)}" autocomplete="off"${errato || frazione !== undefined ? ' aria-invalid="true" aria-describedby="c-tasso-e"' : ''}>
           ${errato ? `<p class="errore-campo" id="c-tasso-e">${c.t('tasso.valoreErrore')}</p>` : ''}
@@ -322,22 +336,44 @@ export function campiTasso(c: Contesto, dove: 'passo' | 'colonna' = 'colonna'): 
           ${scelta(c, 'precisione', 'preciso', c.t('tasso.preciso'), c.t('tasso.precisoNota'))}
           ${scelta(c, 'precisione', 'stima', c.t('tasso.stima'), c.t('tasso.stimaNota'))}
           ${scelta(c, 'precisione', 'massima', c.t('tasso.massima'), c.t('tasso.massimaNota'))}
-        </div></fieldset>`
+          ${scelta(c, 'precisione', 'intervallo', c.t('tasso.intervallo'), c.t('tasso.intervalloNota'))}
+        </div></fieldset>
+        ${s.precisione === 'intervallo' ? campiIntervallo(c) : ''}`
     }
     <fieldset><legend>${c.t('tasso.misura')} ${aM.bottone}</legend>${aM.pannello}<div class="scelte riga">
       ${scelta(c, 'misura', 'utente', c.t('tasso.utente'), c.t('tasso.utenteNota'))}
       ${scelta(c, 'misura', 'banner', c.t('tasso.banner'), c.t('tasso.bannerNota'))}
+      ${scelta(c, 'misura', 'sessione', c.t('tasso.sessione'), c.t('tasso.sessioneNota'))}
       ${scelta(c, 'misura', 'nonso', c.t('comune.nonLoSo'), c.t('tasso.nonsoNota'))}
     </div></fieldset>
-    <fieldset><legend>${c.t('tasso.ignora')} ${aI.bottone}</legend>${aI.pannello}<div class="scelte riga">
+    ${
+      s.misura === 'sessione'
+        ? `<div class="fascia ambra"><p>${c.t('tasso.sessioneAvviso')} ${fuori(c, 'tassoSessione', c.t('comune.approfondisci'))}</p></div>
+    <p class="nota">${c.t('tasso.sessioneIgnora')}</p>`
+        : `<fieldset><legend>${c.t('tasso.ignora')} ${aI.bottone}</legend>${aI.pannello}<div class="scelte riga">
       ${scelta(c, 'ignora', 'incluso', c.t('tasso.incluso'), c.t('tasso.inclusoNota'))}
       ${scelta(c, 'ignora', 'escluso', c.t('tasso.escluso'), c.t('tasso.esclusoNota'))}
       ${scelta(c, 'ignora', 'nonso', c.t('comune.nonLoSo'), c.t('tasso.nonsoNota'))}
     </div></fieldset>
-    ${s.ignora === 'escluso' || s.ignora === 'nonso' ? campo(c, 'quotaIgnora', c.t('tasso.quotaIgnora'), s.quotaIgnora, { nota: c.t('tasso.quotaIgnoraNota'), facoltativo: true }) : ''}
+    ${s.ignora === 'escluso' || s.ignora === 'nonso' ? campo(c, 'quotaIgnora', c.t('tasso.quotaIgnora'), s.quotaIgnora, { nota: c.t('tasso.quotaIgnoraNota'), facoltativo: true }) : ''}`
+    }
     ${dove === 'passo' ? schedaAccessoEsperti(c, 'passo') : ''}
     ${s.esperti ? campiEsperti(c) : ''}`;
 }
+
+/** Affidabilità del tasso a parole: per il riepilogo, la stampa e il CSV. */
+export function testoPrecisione(c: Contesto): string {
+  const s = c.s;
+  const iv = intervalloTasso(s);
+  // un decimale: un intervallo misurato è stretto, arrotondarlo all'intero lo cancellerebbe
+  const p1 = (x: number): string => `${c.f.decimale(x * 100)}%`;
+  if (s.precisione === 'intervallo' && iv) return c.t('tasso.riepIntervallo', { a: p1(iv.da), b: p1(iv.a) });
+  return c.t(`tasso.riep${s.precisione === 'preciso' ? 'Preciso' : s.precisione === 'massima' ? 'Massima' : 'Stima'}`);
+}
+export const testoMisura = (c: Contesto): string =>
+  c.t(`tasso.riepMisura${c.s.misura === 'utente' ? 'Utente' : c.s.misura === 'banner' ? 'Banner' : c.s.misura === 'sessione' ? 'Sessione' : 'Nonso'}`);
+export const testoIgnora = (c: Contesto): string =>
+  c.t(`tasso.riepIgnora${c.s.misura === 'sessione' || c.s.ignora === 'incluso' ? 'Incluso' : c.s.ignora === 'escluso' ? 'Escluso' : 'Nonso'}`);
 
 export function riepilogoTasso(c: Contesto): string {
   const s = c.s;
@@ -345,10 +381,12 @@ export function riepilogoTasso(c: Contesto): string {
     ? c.t('tasso.riepConteggi', { a: c.f.intero(numero(s.accettati)!), b: c.f.intero(numero(s.nonAccettati)!) })
     : tassoDaDevice(s)
       ? c.t('tasso.riepDevice')
-      : c.t('tasso.riepValore', { v: `${s.tasso.trim()}%`, precisione: c.t(`tasso.riep${s.precisione === 'preciso' ? 'Preciso' : s.precisione === 'massima' ? 'Massima' : 'Stima'}`) });
-  const mis = c.t(`tasso.riepMisura${s.misura === 'utente' ? 'Utente' : s.misura === 'banner' ? 'Banner' : 'Nonso'}`);
-  const ign = c.t(`tasso.riepIgnora${s.ignora === 'incluso' ? 'Incluso' : s.ignora === 'escluso' ? 'Escluso' : 'Nonso'}`);
-  const usato = c.ris ? `<p class="nota">${c.t('tasso.usato', { v: c.f.pct(c.ris.parametri.tassoEffettivo.p50), a: c.f.pct(c.ris.parametri.tassoEffettivo.p2_5), b: c.f.pct(c.ris.parametri.tassoEffettivo.p97_5) })}</p>` : '';
+      : c.t('tasso.riepValore', { v: `${s.tasso.trim()}%`, precisione: testoPrecisione(c) });
+  const mis = testoMisura(c);
+  const ign = testoIgnora(c);
+  // con un intervallo misurato si mostra un decimale, altrimenti l'arrotondamento all'intero lo cancellerebbe
+  const pc = (x: number): string => (s.precisione === 'intervallo' ? `${c.f.decimale(x * 100)}%` : c.f.pct(x));
+  const usato = c.ris ? `<p class="nota">${c.t('tasso.usato', { v: pc(c.ris.parametri.tassoEffettivo.p50), a: pc(c.ris.parametri.tassoEffettivo.p2_5), b: pc(c.ris.parametri.tassoEffettivo.p97_5) })}</p>` : '';
   return `<p class="valore">${p1}</p><p class="nota">${mis} · ${ign}</p>${usato}`;
 }
 
@@ -434,8 +472,10 @@ function schedaIpotesi(c: Contesto, k: ChiaveIpotesi): string {
   return `<div class="scheda${inConflitto ? ' conflitto' : ''}" data-ip="${k}"><div class="riga-tit"><h3 id="ip-${k}-t">${c.t(`ip.${k}`)}</h3><span data-chip>${chip}</span>${a.bottone}</div>
     ${notaConflitto}
     <p class="valore" data-frase>${fraseIpotesi(c, k)}</p>
+    ${k === 'rFreq' && s.misura === 'sessione' ? `<p class="nota">${c.t('ip.rFreqSessione')}</p>` : ''}
     ${a.pannello}
-    <input type="range" id="c-valori.${k}" data-c="valori.${k}" min="${min}" max="${max}" step="0.05" value="${val}" aria-labelledby="ip-${k}-t" aria-valuetext="${esc(testoCursore(c, k, val))}">
+    <div class="cursore-esatto"><input type="range" id="c-valori.${k}" data-c="valori.${k}" min="${min}" max="${max}" step="0.05" value="${val}" aria-labelledby="ip-${k}-t" aria-valuetext="${esc(testoCursore(c, k, val))}">
+      <input type="text" class="valore-esatto" id="c-esatto-${k}" data-esatto="${k}" inputmode="decimal" value="${c.f.rapporto(val)}" autocomplete="off" aria-label="${esc(c.t('ip.valoreEsatto', { ip: c.t(`ip.${k}`) }))}" aria-describedby="c-esatto-${k}-n" title="${esc(c.t('ip.valoreEsattoNota'))}"><span class="nascosto-vis" id="c-esatto-${k}-n">${c.t('ip.valoreEsattoNota')}</span></div>
     <p class="nota" data-plausibile>${plausibileIpotesi(c, k)}</p>
     ${s.esperti ? `<div class="campo"><label class="et-campo" for="c-sicurezza.${k}">${c.t('esperti.sicurezza')}</label><select id="c-sicurezza.${k}" data-c="sicurezza.${k}">${[['1.5', 'poco'], ['1', 'abbastanza'], ['0.5', 'molto']].map(([v, n]) => `<option value="${v}"${s.sicurezza[k] === v ? ' selected' : ''}>${c.t(`esperti.${n}`)}</option>`).join('')}</select></div>` : ''}
     <div class="azioni" data-azioni>${azioniIpotesi(c, k)}</div></div>`;
@@ -521,7 +561,8 @@ function schedaUtenti(c: Contesto): string {
   } else {
     corpo = `<p class="nota valore">${c.t('utenti.invito')}</p><div class="azioni">${btn('utenti-inserisci', c.t('utenti.inserisci'), true)}</div>`;
   }
-  return `<div class="scheda scheda-utenti" data-ip="utenti" aria-labelledby="utenti-tit" role="group">${testa}${corpo}</div>`;
+  const notaSessione = s.misura === 'sessione' && u.fonte !== 'no' && u.fonte !== 'nonDisponibile' ? `<p class="nota">${c.t('utenti.notaSessione')}</p>` : '';
+  return `<div class="scheda scheda-utenti" data-ip="utenti" aria-labelledby="utenti-tit" role="group">${testa}${corpo}${notaSessione}</div>`;
 }
 
 // ---------------------------------------------------------------- colonna del banco di lavoro

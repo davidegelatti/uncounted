@@ -45,7 +45,10 @@ export interface Stato {
   icona: '' | 'inclusi' | 'no' | 'nonso';
 
   tasso: string;
-  precisione: '' | Precisione;
+  /** 'intervallo' = «Ho un intervallo misurato»: valgono tassoDa e tassoA (METODO §13) */
+  precisione: '' | Precisione | 'intervallo';
+  tassoDa: string;
+  tassoA: string;
   misura: '' | Misura;
   ignora: '' | 'incluso' | 'escluso' | 'nonso';
   quotaIgnora: string;
@@ -106,6 +109,8 @@ export function statoIniziale(): Stato {
     icona: '',
     tasso: '',
     precisione: '',
+    tassoDa: '',
+    tassoA: '',
     misura: '',
     ignora: '',
     quotaIgnora: '',
@@ -190,15 +195,45 @@ export function conteggiValidi(s: Stato): boolean {
 }
 export const tassoDaDevice = (s: Stato): boolean => deviceValidi(s).length >= 2;
 
+/** Un estremo dell'intervallo misurato: percentuale maggiore di 0 e minore di 100 (restituita come frazione). */
+const estremo = (x: string): number | undefined => {
+  const v = numero(x);
+  return v !== undefined && v > 0 && v < 100 ? v / 100 : undefined;
+};
+/**
+ * Problema dell'intervallo misurato, se c'è: 'valori' (un valore non è tra 0 e 100), 'ordine' (il primo non è più basso
+ * del secondo), 'fuori' (il tasso non sta dentro). '' se è valido o non ancora scritto.
+ */
+export function erroreIntervallo(s: Stato): '' | 'valori' | 'ordine' | 'fuori' {
+  if (s.precisione !== 'intervallo') return '';
+  const da = estremo(s.tassoDa);
+  const a = estremo(s.tassoA);
+  if ((s.tassoDa.trim() && da === undefined) || (s.tassoA.trim() && a === undefined)) return 'valori';
+  if (da === undefined || a === undefined) return '';
+  if (!(da < a)) return 'ordine';
+  const t = percento(s.tasso);
+  if (t !== undefined && (t < da || t > a)) return 'fuori';
+  return '';
+}
+/** L'intervallo misurato, se è stato scelto ed è valido. */
+export function intervalloTasso(s: Stato): { da: number; a: number } | null {
+  if (s.precisione !== 'intervallo' || erroreIntervallo(s) !== '') return null;
+  const da = estremo(s.tassoDa);
+  const a = estremo(s.tassoA);
+  return da !== undefined && a !== undefined && percento(s.tasso) !== undefined ? { da, a } : null;
+}
+
 /** Risposte obbligatorie ancora mancanti nel passo del tasso. */
 export function mancantiTasso(s: Stato): string[] {
   const m: string[] = [];
   if (!conteggiValidi(s) && !tassoDaDevice(s)) {
     if (percento(s.tasso) === undefined) m.push('tasso');
     if (s.precisione === '') m.push('precisione');
+    else if (s.precisione === 'intervallo' && !intervalloTasso(s)) m.push('intervallo');
   }
   if (s.misura === '') m.push('misura');
-  if (s.ignora === '') m.push('ignora');
+  // con la misura per sessione chi ignora il banner è già compreso: la domanda non si fa (METODO §13)
+  if (s.misura !== 'sessione' && s.ignora === '') m.push('ignora');
   return m;
 }
 
@@ -291,8 +326,12 @@ export function configurazione(s: Stato): Config {
     misura,
     tasso: conteggiValidi(s)
       ? { tipo: 'conteggi', accettati: numero(s.accettati)!, nonAccettati: numero(s.nonAccettati)! }
-      : { tipo: 'percentuale', valore: percento(s.tasso) ?? 0.5, precisione: s.precisione || 'stima' },
-    ignora: { modo: s.ignora || 'nonso', quota: percento(s.quotaIgnora) },
+      : (() => {
+          const intervallo = intervalloTasso(s);
+          const precisione: Precisione = s.precisione === '' ? 'stima' : s.precisione === 'intervallo' ? 'preciso' : s.precisione;
+          return { tipo: 'percentuale' as const, valore: percento(s.tasso) ?? 0.5, precisione, ...(intervallo ? { intervallo } : {}) };
+        })(),
+    ignora: misura === 'sessione' ? { modo: 'incluso' } : { modo: s.ignora || 'nonso', quota: percento(s.quotaIgnora) },
     rFreq: ipotesi(s, 'rFreq'),
     rConv: ipotesi(s, 'rConv'),
     rAov: ipotesi(s, 'rAov'),

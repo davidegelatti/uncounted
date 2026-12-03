@@ -274,7 +274,24 @@
     "riepIgnoraNonso": "non si sa se chi ignora è compreso",
     "usato": "Valore usato nel calcolo: {v}, plausibile tra {a} e {b}.",
     "intendi": "Hai scritto una frazione: intendi {v}%?",
-    "intendiSi": "Sì, {v}%"
+    "intendiSi": "Sì, {v}%",
+    "intervallo": "Ho un intervallo misurato",
+    "intervalloNota": "inserisci il valore più basso e il più alto",
+    "intervalloDa": "Da (%)",
+    "intervalloA": "A (%)",
+    "intervalloDaSegnaposto": "da 15",
+    "intervalloASegnaposto": "a 17",
+    "intervalloValori": "Inserisci due valori tra 0 e 100.",
+    "intervalloOrdine": "Il primo valore deve essere più basso del secondo.",
+    "intervalloFuori": "Il tasso ({v}) deve stare dentro l’intervallo.",
+    "intervalloAvviso": "Usa un intervallo dello stesso periodo e delle stesse sessioni dell’export: uno stretto preso altrove dà una falsa precisione.",
+    "intervalloNonUsato": "Con i tassi per dispositivo (o i conteggi) l’intervallo misurato non si usa.",
+    "sessione": "Per sessione",
+    "sessioneNota": "quota di sessioni con consenso, ad esempio misurata da BigQuery",
+    "sessioneAvviso": "Usa un tasso dello stesso periodo e delle stesse sessioni dell’export. Un tasso calcolato sulle visualizzazioni di pagina non è per sessione: di solito risulta più alto.",
+    "sessioneIgnora": "Con il tasso per sessione chi ignora il banner è già compreso: le sue sessioni sono senza consenso.",
+    "riepIntervallo": "misurato, tra {a} e {b}",
+    "riepMisuraSessione": "misurato per sessione"
   },
   "esperti": {
     "interruttore": "Impostazioni per esperti",
@@ -367,7 +384,10 @@
     "regione": "Risposte e ipotesi",
     "rFreqCursore": "{v}: chi non accetta fa {v} visite per ogni visita di chi accetta. Plausibile tra {a} e {b}",
     "rConvCursore": "{v}: una visita di chi non accetta converte {v} volte quanto una di chi accetta. Plausibile tra {a} e {b}",
-    "rAovCursore": "{v}: chi non accetta spende {v} volte quanto chi accetta. Plausibile tra {a} e {b}"
+    "rAovCursore": "{v}: chi non accetta spende {v} volte quanto chi accetta. Plausibile tra {a} e {b}",
+    "rFreqSessione": "Con il tasso per sessione questa ipotesi non cambia sessioni, eventi chiave, transazioni ed entrate: serve solo per gli utenti unici del periodo.",
+    "valoreEsatto": "Valore esatto: {ip}",
+    "valoreEsattoNota": "Puoi anche scrivere il valore, per esempio 0,09."
   },
   "ordini": {
     "titolo": "Ordini reali",
@@ -417,7 +437,8 @@
     "csv": "Utenti del periodo",
     "csvExport": "{v}, letto dalla riga dei totali dell’export",
     "csvUtente": "{v}, inserito da te",
-    "csvNo": "non usati"
+    "csvNo": "non usati",
+    "notaSessione": "Per gli utenti unici serve il tasso per visitatore: lo stimatore lo ricava dal tasso per sessione e da «Quante volte ritorna»."
   },
   "ris": {
     "regione": "Risultati",
@@ -484,7 +505,8 @@
     "errore_worker": "Il codice di calcolo non si è caricato: la pagina è stata aperta senza connessione, o il caricamento si è interrotto. Ricarica la pagina con la rete attiva; dopo, la stima funziona anche offline.",
     "utentiNoNotaTotali": "Hai scelto di non usare il totale utenti del tuo export: puoi riprenderlo in «Utenti del periodo».",
     "canaliIgnorati": "Le ipotesi ricevute contenevano tassi per canale: lo Stimatore non li usa più e li ha ignorati.",
-    "ricalcolo": "Sto ricalcolando…"
+    "ricalcolo": "Sto ricalcolando…",
+    "percheSessione": "Coincide con il tasso per sessione che hai indicato."
   },
   "cambiato": {
     "titolo": "Cosa hanno cambiato gli ordini reali",
@@ -561,7 +583,8 @@
     "rimedioTitolo": "Per stringere l’intervallo",
     "eseUsato": "Valore usato: {c}",
     "eseSe": "Se fosse {v}",
-    "eseTotale": "Totale di «{m}»"
+    "eseTotale": "Totale di «{m}»",
+    "sempliceSessione": "Per confronto, il calcolo semplice (osservato ÷ tasso di accettazione) darebbe {v}: ignora che chi non accetta converte in modo diverso."
   },
   "confronto": {
     "titolo": "Confronto con la stima di Google",
@@ -605,7 +628,8 @@
     "si": "sì",
     "no": "no",
     "noPochi": "no: mancano meno ordini di quanto prevedono le risposte",
-    "noTroppi": "no: mancano più ordini di quanto prevedono le risposte"
+    "noTroppi": "no: mancano più ordini di quanto prevedono le risposte",
+    "csvPrecisione": "Tasso inserito"
   },
   "tour": {
     "tappa": "Tour · {n} di 5",
@@ -724,7 +748,14 @@
       "B16a": "Consenso diverso tra mobile e desktop, solo tasso globale",
       "B16b": "Come B16a, con i tassi per dispositivo",
       "B16c": "Consenso diverso, stesse visite tra dispositivi (controllo)",
-      "B16d": "Come B16a, tasso globale dichiarato preciso"
+      "B16d": "Come B16a, tasso globale dichiarato preciso",
+      "B17a1": "Tasso misurato per sessione, dichiarato tale («preciso»); «quante volte ritorna» vero 0,6",
+      "B17a2": "Come B17a1, «quante volte ritorna» vero 1,4",
+      "B17b": "Come B17a1, con un intervallo misurato corretto (± 0,5 punti)",
+      "B17c": "Consenso per sessione circa 18%, intervallo misurato spostato di 2 punti (periodo diverso)",
+      "B17d": "Tasso per sessione dichiarato per errore «per visitatore» (consenso per sessione circa 65%)",
+      "B17d2": "Come B17d, a consenso per sessione circa 18%",
+      "B17e": "Come il test reale: consenso per sessione circa 18%, «quanto converte» 0,1, intervallo misurato corretto"
     }
   },
   "griglia": {

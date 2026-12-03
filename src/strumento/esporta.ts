@@ -2,7 +2,7 @@
 import type { Metrica, Quantili } from '../motore/modello';
 import { perCsv } from '../i18n/formato';
 import { IPOTESI, ipotesi, margine, metricheDisponibili, nPredefinite, datiDaStimare, utentiEffettivi } from './stato';
-import { calibrate, riepilogoCM, type Contesto } from './vistaIngressi';
+import { calibrate, riepilogoCM, testoIgnora, testoMisura, testoPrecisione, type Contesto } from './vistaIngressi';
 
 export function scarica(nome: string, contenuto: string): void {
   const url = URL.createObjectURL(new Blob(['﻿' + contenuto], { type: 'text/csv;charset=utf-8' }));
@@ -51,8 +51,9 @@ export function csvRisultati(c: Contesto): string {
   const riga = (chiave: string, valore: string): void => void out.push(`${cella(c.t(chiave))};${cella(valore)};;;`);
   riga('esporta.csvPredefinite', String(nPredefinite(s, cal)));
   riga('esporta.csvConsentMode', riepilogoCM(c));
-  riga('esporta.csvMisura', c.t(`tasso.riepMisura${s.misura === 'utente' ? 'Utente' : s.misura === 'banner' ? 'Banner' : 'Nonso'}`));
-  riga('esporta.csvIgnora', c.t(`tasso.riepIgnora${s.ignora === 'incluso' ? 'Incluso' : s.ignora === 'escluso' ? 'Escluso' : 'Nonso'}`));
+  if (s.tasso && !s.usaConteggi) riga('esporta.csvPrecisione', `${s.tasso.trim()}% · ${testoPrecisione(c)}`);
+  riga('esporta.csvMisura', testoMisura(c));
+  riga('esporta.csvIgnora', testoIgnora(c));
   riga('esporta.csvOrdini', c.t(c.conflitto ? (c.conflitto.direzione === 'pochi' ? 'esporta.noPochi' : 'esporta.noTroppi') : r.ancora?.attivo ? 'esporta.si' : 'esporta.no'));
   const u = utentiEffettivi(s);
   if (u.valore) riga('utenti.csv', c.t(u.fonte === 'export' ? 'utenti.csvExport' : 'utenti.csvUtente', { v: c.f.intero(u.valore) }));

@@ -274,7 +274,24 @@
     "riepIgnoraNonso": "unknown whether visitors who ignore it are included",
     "usato": "Value used in the calculation: {v}, plausible between {a} and {b}.",
     "intendi": "You entered a fraction: do you mean {v}%?",
-    "intendiSi": "Yes, {v}%"
+    "intendiSi": "Yes, {v}%",
+    "intervallo": "I have a measured range",
+    "intervalloNota": "enter the lowest and highest value",
+    "intervalloDa": "From (%)",
+    "intervalloA": "To (%)",
+    "intervalloDaSegnaposto": "from 15",
+    "intervalloASegnaposto": "to 17",
+    "intervalloValori": "Enter two values between 0 and 100.",
+    "intervalloOrdine": "The first value must be lower than the second.",
+    "intervalloFuori": "The rate ({v}) must fall within the range.",
+    "intervalloAvviso": "Use a range from the same period and the same sessions as the export: a narrow one taken elsewhere gives false precision.",
+    "intervalloNonUsato": "With rates by device (or counts) the measured range isn’t used.",
+    "sessione": "Per session",
+    "sessioneNota": "share of sessions with consent, for example measured in BigQuery",
+    "sessioneAvviso": "Use a rate from the same period and the same sessions as the export. A rate calculated on page views isn’t per session: it usually comes out higher.",
+    "sessioneIgnora": "With a per-session rate, visitors who ignore the banner are already included: their sessions have no consent.",
+    "riepIntervallo": "measured, between {a} and {b}",
+    "riepMisuraSessione": "measured per session"
   },
   "esperti": {
     "interruttore": "Expert settings",
@@ -367,7 +384,10 @@
     "regione": "Answers and assumptions",
     "rFreqCursore": "{v}: visitors who don’t accept make {v} visits for every visit by those who accept. Plausible between {a} and {b}",
     "rConvCursore": "{v}: a visit from someone who doesn’t accept converts {v} times as often as one from someone who does. Plausible between {a} and {b}",
-    "rAovCursore": "{v}: visitors who don’t accept spend {v} times as much as those who accept. Plausible between {a} and {b}"
+    "rAovCursore": "{v}: visitors who don’t accept spend {v} times as much as those who accept. Plausible between {a} and {b}",
+    "rFreqSessione": "With a per-session rate this assumption doesn’t change sessions, key events, transactions or revenue: it’s used only for unique users in the period.",
+    "valoreEsatto": "Exact value: {ip}",
+    "valoreEsattoNota": "You can also type the value, for example 0.09."
   },
   "ordini": {
     "titolo": "Real orders",
@@ -417,7 +437,8 @@
     "csv": "Users in the period",
     "csvExport": "{v}, read from the export’s totals row",
     "csvUtente": "{v}, entered by you",
-    "csvNo": "not used"
+    "csvNo": "not used",
+    "notaSessione": "Unique users need the per-visitor rate: the estimator derives it from the per-session rate and “How often they come back”."
   },
   "ris": {
     "regione": "Results",
@@ -484,7 +505,8 @@
     "errore_worker": "The calculation code didn’t load: the page was opened without a connection, or loading was interrupted. Reload the page with the network on; after that, the estimate works offline too.",
     "utentiNoNotaTotali": "You chose not to use the total users from your export: you can turn it back on in “Users in the period”.",
     "canaliIgnorati": "The assumptions you received contained rates by channel: the Estimator no longer uses them, so they were ignored.",
-    "ricalcolo": "Recalculating…"
+    "ricalcolo": "Recalculating…",
+    "percheSessione": "It matches the per-session rate you entered."
   },
   "cambiato": {
     "titolo": "What real orders changed",
@@ -561,7 +583,8 @@
     "rimedioTitolo": "To narrow the range",
     "eseUsato": "Value used: {c}",
     "eseSe": "If it were {v}",
-    "eseTotale": "Total “{m}”"
+    "eseTotale": "Total “{m}”",
+    "sempliceSessione": "For comparison, the simple calculation (observed ÷ consent rate) would give {v}: it ignores that visitors who don’t accept convert differently."
   },
   "confronto": {
     "titolo": "Comparison with Google’s estimate",
@@ -605,7 +628,8 @@
     "si": "yes",
     "no": "no",
     "noPochi": "no: fewer orders are missing than the answers predict",
-    "noTroppi": "no: more orders are missing than the answers predict"
+    "noTroppi": "no: more orders are missing than the answers predict",
+    "csvPrecisione": "Rate entered"
   },
   "tour": {
     "tappa": "Tour · {n} of 5",
@@ -724,7 +748,14 @@
       "B16a": "Consent differs between mobile and desktop, overall rate only",
       "B16b": "As B16a, with rates by device",
       "B16c": "Consent differs, same visits across devices (control)",
-      "B16d": "As B16a, overall rate declared precise"
+      "B16d": "As B16a, overall rate declared precise",
+      "B17a1": "Rate measured per session, declared as such (“precise”); true “how often they come back” 0.6",
+      "B17a2": "As B17a1, true “how often they come back” 1.4",
+      "B17b": "As B17a1, with a correct measured range (± 0.5 points)",
+      "B17c": "Per-session consent about 18%, measured range shifted by 2 points (different period)",
+      "B17d": "Per-session rate declared by mistake as “per visitor” (per-session consent about 65%)",
+      "B17d2": "As B17d, with per-session consent about 18%",
+      "B17e": "Like the real test: per-session consent about 18%, “how well they convert” 0.1, correct measured range"
     }
   },
   "griglia": {

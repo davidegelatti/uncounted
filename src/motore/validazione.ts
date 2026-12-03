@@ -94,6 +94,22 @@ function tassiDichiarati(e: EsitoSint): NonNullable<Config['device']> {
   return e.cmp.perDispositivo!.map((d) => ({ nome: d.nome, tasso: nominale[d.nome], quota: d.quotaSessioniOss }));
 }
 
+/**
+ * Tasso per sessione dichiarato (scenari B17): quota vera di sessioni con consenso `q`, più un errore di misura estratto
+ * con la stessa distribuzione che lo strumento assume (sd in punti, sul logit). `z` va estratto prima di generare i dati.
+ */
+const dichiarato = (q: number, sd: number, z: number, spostamento = 0): number => logistica(logit(q) + (sd / (q * (1 - q))) * z) + spostamento;
+const cfgSessione = (valore: number, e: EsitoSint, intervallo?: { da: number; a: number }, extra: Partial<Config> = {}): Config =>
+  cfg(valore, 'preciso', e, {
+    misura: 'sessione',
+    tasso: { tipo: 'percentuale', valore, precisione: 'preciso', ...(intervallo ? { intervallo } : {}) },
+    rFreq: R_FREQ_PREDEFINITI.sessione,
+    rUtenti: R_UTENTI_PREDEFINITI.sessione,
+    ...extra,
+  });
+/** Consenso basso come nel test reale: circa 18% delle sessioni con r_freq 0,63 (circa 12% dei visitatori). */
+const consensoBasso = (rng: Rng, extra: Partial<ScenarioSint> = {}): ScenarioSint => daIpotesi(rng, 0.6, 0, { pAccetta: 0.12, rFreq: 0.63, ...extra });
+
 export const SCENARI: DefScenario[] = [
   {
     id: 'A1',
@@ -291,6 +307,86 @@ export const SCENARI: DefScenario[] = [
     nome: 'Come B16a, tasso globale dichiarato preciso',
     tipo: 'B',
     prepara: (rng) => ({ sc: conDispositivi(daIpotesi(rng, 0.6, 0.015), 1.5), config: (e) => cfg(0.6, 'preciso', e) }),
+  },
+  {
+    id: 'B17a1',
+    nome: 'Tasso misurato per sessione e dichiarato tale («preciso»); r_freq vero 0,6',
+    tipo: 'B',
+    prepara: (rng) => {
+      const sc = daIpotesi(rng, 0.6, 0.05, { rFreq: 0.6 });
+      const z = rng.normale();
+      return { sc, config: (e) => cfgSessione(dichiarato(e.cmp.perSessione, 0.015, z), e) };
+    },
+  },
+  {
+    id: 'B17a2',
+    nome: 'Come B17a1, r_freq vero 1,4',
+    tipo: 'B',
+    prepara: (rng) => {
+      const sc = daIpotesi(rng, 0.6, 0.05, { rFreq: 1.4 });
+      const z = rng.normale();
+      return { sc, config: (e) => cfgSessione(dichiarato(e.cmp.perSessione, 0.015, z), e) };
+    },
+  },
+  {
+    id: 'B17b',
+    nome: 'Come B17a1, con un intervallo misurato corretto (±0,5 punti)',
+    tipo: 'B',
+    prepara: (rng) => {
+      const sc = daIpotesi(rng, 0.6, 0.05, { rFreq: 0.6 });
+      const z = rng.normale();
+      return {
+        sc,
+        config: (e) => {
+          const v = dichiarato(e.cmp.perSessione, 0.005 / 1.96, z);
+          return cfgSessione(v, e, { da: v - 0.005, a: v + 0.005 });
+        },
+      };
+    },
+  },
+  {
+    id: 'B17c',
+    nome: 'Consenso per sessione circa 18%, intervallo misurato spostato di 2 punti (periodo diverso)',
+    tipo: 'B',
+    prepara: (rng) => {
+      const sc = consensoBasso(rng);
+      const z = rng.normale();
+      return {
+        sc,
+        config: (e) => {
+          const v = dichiarato(e.cmp.perSessione, 0.0045 / 1.96, z, 0.02);
+          return cfgSessione(v, e, { da: v - 0.0045, a: v + 0.0045 });
+        },
+      };
+    },
+  },
+  {
+    id: 'B17d',
+    nome: 'Tasso per sessione dichiarato per errore «per visitatore» (consenso per sessione circa 65%)',
+    tipo: 'B',
+    prepara: (rng) => ({ sc: daIpotesi(rng, 0.6, 0.05), config: (e) => cfg(e.cmp.perSessione, 'preciso', e) }),
+  },
+  {
+    id: 'B17d2',
+    nome: 'Come B17d, a consenso per sessione circa 18%',
+    tipo: 'B',
+    prepara: (rng) => ({ sc: consensoBasso(rng), config: (e) => cfg(e.cmp.perSessione, 'preciso', e) }),
+  },
+  {
+    id: 'B17e',
+    nome: 'Caso simile al test reale: consenso per sessione circa 18%, «quanto converte» 0,1, intervallo misurato corretto',
+    tipo: 'B',
+    prepara: (rng) => {
+      const sc = consensoBasso(rng, { rConv: 0.1, rConvEventi: 0.1 });
+      const z = rng.normale();
+      return {
+        sc,
+        config: (e) => {
+          const v = dichiarato(e.cmp.perSessione, 0.0045 / 1.96, z);
+          return cfgSessione(v, e, { da: v - 0.0045, a: v + 0.0045 }, { rConv: { mediana: 0.1, sigma: 0.5 } });
+        },
+      };
+    },
   },
   {
     id: 'B14',

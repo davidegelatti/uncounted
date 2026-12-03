@@ -4,6 +4,7 @@ sezioni:
   - { id: how, titolo: Come si verifica una stima }
   - { id: calibration, titolo: 'Calibrazione: «8 volte su 10» è vero?' }
   - { id: robustness, titolo: 'Robustezza: quanto costa un’ipotesi sbagliata' }
+  - { id: per-session, titolo: Tasso per sessione e intervallo misurato }
   - { id: ad-blockers, titolo: Ad blocker e ordini reali }
   - { id: reading, titolo: Cosa portarsi a casa }
   - { id: reproduce, titolo: Come rifare le prove }
@@ -61,6 +62,25 @@ Cosa dicono queste righe:
 - **Tasso dichiarato male**: «per banner» dichiarato «per visitatore» gonfia le sessioni del 19%; un tasso che esclude chi ignora il banner, dichiarato completo, le riduce del 12%. Dichiarati correttamente, la stima torna corretta e prudente.
 - **Consenso diverso tra mobile e desktop**: con differenze come quelle provate (consenso 50% su mobile e 75% su desktop, una volta e mezza le visite su desktop), con il solo tasso globale le sessioni risultano più alte di circa il 4%, anche con il tasso dichiarato preciso, ma la copertura cambia poco (76–77 su 100 invece di 79); con differenze maggiori l’errore cresce. Con i tassi per dispositivo l’errore sparisce; con un numero di visite simile tra dispositivi non c’è errore nemmeno senza.
 - **Cambio di banner non dichiarato** ed **eventi chiave irregolari**: nessun danno sui totali.
+
+</section>
+
+<section id="per-session">
+
+## Tasso per sessione e intervallo misurato
+
+Questi scenari provano le due opzioni del passo «Tasso di accettazione»: il tasso **per sessione** (per esempio misurato da BigQuery) e l’**intervallo misurato**. Il tasso vero è la quota di sessioni con consenso nei dati generati; quello dichiarato ha l’errore che lo strumento assume.
+
+<Tabella lingua="it" scenari={['B17a1', 'B17a2', 'B17b', 'B17c', 'B17d', 'B17d2', 'B17e']} />
+
+<Tabella lingua="it" tipo="errore" scenari={['B17a1', 'B17a2', 'B17b', 'B17c', 'B17d', 'B17d2', 'B17e']} />
+
+- **Dichiarato correttamente**, il tasso per sessione dà sessioni con la copertura promessa e intervalli molto più stretti: al 95% l’ampiezza è 0,08 con «Lo conosco con precisione» e 0,014 con un intervallo misurato di ± 0,5 punti, contro 0,54 dello scenario base A1. Anche la ripartizione per canale resta coperta.
+- **Utenti unici sovrastimati in B17a2.** Con «quante volte ritorna» vero pari a 1,4 gli utenti unici del periodo risultano più alti del 30%. È un limite già noto dell’ipotesi predefinita su «quante volte ritorna»: 1,4 è al bordo del suo margine plausibile (da 0,44 a 1,44), e lo stesso succede con le altre misure. Non dipende dalla nuova opzione: con il tasso per sessione resta confinato agli utenti unici, mentre sessioni, eventi chiave, transazioni ed entrate restano corretti.
+- **Intervallo preso da un altro periodo** (spostato di 2 punti, al 18% di consenso): sessioni più basse del 10% e valore vero sempre fuori. Un intervallo stretto è prezioso solo se viene dallo stesso perimetro dell’export.
+- **Tasso per sessione dichiarato «per visitatore»**: sessioni più basse del 7% con un consenso alto (circa 65% delle sessioni) e del **16% con un consenso basso** (circa 18%). L’intervallo è così largo che contiene ancora il vero, ma la stima centrale è sbagliata.
+- **Caso simile al test reale** (consenso circa 18%, chi non accetta converte un decimo): sessioni corrette con un’ampiezza di 0,05; eventi chiave e transazioni sempre coperti, con l’intervallo largo che viene da «quanto converte».
+- **Utenti-giorno con un intervallo molto stretto.** Lo stimatore ricava gli utenti-giorno persi dalle sessioni perse con il rapporto utenti/sessioni osservato. Se chi non accetta ritorna meno o più spesso, quel rapporto differisce di 1–2 punti: con gli intervalli larghi non conta, con un intervallo misurato molto stretto il valore vero esce più spesso (52 volte su 100 invece di 95 nello scenario B17b). Sessioni, eventi chiave e transazioni non ne risentono.
 
 </section>
 

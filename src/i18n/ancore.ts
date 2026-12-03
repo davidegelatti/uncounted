@@ -7,6 +7,8 @@ export const ANCORE = {
   creaEsplorazione: ['guida', 'create-exploration'],
   erroriFile: ['guida', 'file-errors'],
   trovaTasso: ['guida', 'find-consent-rate'],
+  tassoSessione: ['guida', 'per-session-rate'],
+  intervalloMisurato: ['guida', 'measured-range'],
   verificaConsentMode: ['guida', 'consent-mode-check'],
   identitaReport: ['guida', 'reporting-identity'],
   iconaQualita: ['guida', 'data-quality-icon'],
