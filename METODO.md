@@ -399,10 +399,14 @@ Le conseguenze:
 - **transazioni ed entrate**: l'ancoraggio agli ordini reali (§5) limita il problema, perché riporta
   il totale al dato del gestionale.
 
-**Come verificarlo, per chi ha l'export BigQuery.** Nello stesso periodo, confrontare il numero di
-eventi `purchase` con `privacy_info.analytics_storage = 'Yes'`
-([schema dell'export](https://support.google.com/analytics/answer/7029846)) con le Transazioni
-dell'esplorazione. Se l'esplorazione ne mostra sensibilmente di più, include dati stimati.
+**Come verificarlo, per chi ha l'export BigQuery.** Nello stesso periodo, contare in BigQuery gli
+eventi configurati come eventi chiave con `privacy_info.analytics_storage = 'Yes'`
+([schema dell'export](https://support.google.com/analytics/answer/7029846)) e confrontarli con la
+colonna Eventi chiave dell'esplorazione: se l'esplorazione ne mostra sensibilmente di più, è
+probabile che includa eventi chiave modellati. Lo stesso confronto si può fare tra gli eventi
+`purchase` con consenso e le Transazioni. Una differenza può avere anche altre cause (eventi chiave
+configurati in momenti diversi, dati ancora in elaborazione): va letta come un indizio, non come una
+prova.
 
 ---
 
